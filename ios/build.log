@@ -1,0 +1,187 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -workspace MonitorixApp.xcworkspace -configuration Debug -scheme MonitorixApp -destination "platform=iOS Simulator,name=iPhone 16 Pro"
+
+2026-01-08 00:04:38.114 xcodebuild[27585:97647] Writing error result bundle to /var/folders/dw/qd5ffh5x21j0sss5tjt2j36m0000gn/T/ResultBundle_2026-08-01_00-04-0038.xcresult
+xcodebuild: error: Unable to find a device matching the provided destination specifier:
+		{ platform:iOS Simulator, OS:latest, name:iPhone 16 Pro }
+
+	The requested device could not be found because no available devices matched the request.
+
+	Available destinations for the "MonitorixApp" scheme:
+		{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:00006020-001241A20A7B401E, name:My Mac }
+		{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+		{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+		{ platform:iOS Simulator, arch:arm64, id:6B296498-7432-40F8-8278-E7715C85C78D, OS:17.0.1, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:6B296498-7432-40F8-8278-E7715C85C78D, OS:17.0.1, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:9A7EE8CE-A688-4ECF-B739-34DBFF445356, OS:17.2, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:9A7EE8CE-A688-4ECF-B739-34DBFF445356, OS:17.2, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:A851EA43-DAB8-4C1A-B6D0-3FEF00C3ADD6, OS:17.5, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:A851EA43-DAB8-4C1A-B6D0-3FEF00C3ADD6, OS:17.5, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:2C75B99C-6446-4EA2-BCDD-3301CF24B67B, OS:18.1, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:2C75B99C-6446-4EA2-BCDD-3301CF24B67B, OS:18.1, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:C8AD2A2C-0CF6-4C7D-A090-5F3B6FCADDEF, OS:18.2, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:C8AD2A2C-0CF6-4C7D-A090-5F3B6FCADDEF, OS:18.2, name:iPad (10th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:62E967A4-1A8B-494A-B903-EDFC92E5B9BC, OS:18.4, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:x86_64, id:62E967A4-1A8B-494A-B903-EDFC92E5B9BC, OS:18.4, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:arm64, id:9DEAAB93-278E-40E2-BE8F-9495181F09D6, OS:18.6, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:x86_64, id:9DEAAB93-278E-40E2-BE8F-9495181F09D6, OS:18.6, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:arm64, id:B33D2BE0-A2CC-4C8F-8F32-5DA5318FBE9C, OS:26.0, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:arm64, id:BEEE8801-3C85-4958-BF74-E61F3764FF9D, OS:26.2, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:arm64, id:5D8394F4-5604-48DF-AB94-C8332FD1DA47, OS:17.0.1, name:iPad Air (5th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:5D8394F4-5604-48DF-AB94-C8332FD1DA47, OS:17.0.1, name:iPad Air (5th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:1D43E848-6DC6-4174-BC16-A14C8937D970, OS:17.2, name:iPad Air (5th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:1D43E848-6DC6-4174-BC16-A14C8937D970, OS:17.2, name:iPad Air (5th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:EB384E7E-73CF-4007-BEB9-93EC18876604, OS:17.5, name:iPad Air 11-inch (M2) }
+		{ platform:iOS Simulator, arch:x86_64, id:EB384E7E-73CF-4007-BEB9-93EC18876604, OS:17.5, name:iPad Air 11-inch (M2) }
+		{ platform:iOS Simulator, arch:arm64, id:D4869C62-6CE5-42D6-A142-15E2D4079F48, OS:18.1, name:iPad Air 11-inch (M2) }
+		{ platform:iOS Simulator, arch:x86_64, id:D4869C62-6CE5-42D6-A142-15E2D4079F48, OS:18.1, name:iPad Air 11-inch (M2) }
+		{ platform:iOS Simulator, arch:arm64, id:4CA9C8CE-A6A7-4E15-A275-571DA1F8034E, OS:18.2, name:iPad Air 11-inch (M2) }
+		{ platform:iOS Simulator, arch:x86_64, id:4CA9C8CE-A6A7-4E15-A275-571DA1F8034E, OS:18.2, name:iPad Air 11-inch (M2) }
+		{ platform:iOS Simulator, arch:arm64, id:AACCA594-A5F1-45D6-A219-467D0ECF428D, OS:18.4, name:iPad Air 11-inch (M3) }
+		{ platform:iOS Simulator, arch:x86_64, id:AACCA594-A5F1-45D6-A219-467D0ECF428D, OS:18.4, name:iPad Air 11-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:E73DF2A6-0411-4C2B-AE17-FD4004B413FC, OS:18.6, name:iPad Air 11-inch (M3) }
+		{ platform:iOS Simulator, arch:x86_64, id:E73DF2A6-0411-4C2B-AE17-FD4004B413FC, OS:18.6, name:iPad Air 11-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:C447E26F-64EA-4389-9CBD-C2FCE5BDB75B, OS:26.0, name:iPad Air 11-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:A1B780F0-592C-43DC-91D8-6BE7E9805A99, OS:26.2, name:iPad Air 11-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:AA56CBAE-B3D8-4194-94DC-A1FB8F2C0120, OS:17.5, name:iPad Air 13-inch (M2) }
+		{ platform:iOS Simulator, arch:x86_64, id:AA56CBAE-B3D8-4194-94DC-A1FB8F2C0120, OS:17.5, name:iPad Air 13-inch (M2) }
+		{ platform:iOS Simulator, arch:arm64, id:24FE3A8C-37FF-4FC0-80D1-71C5701EBD5B, OS:18.1, name:iPad Air 13-inch (M2) }
+		{ platform:iOS Simulator, arch:x86_64, id:24FE3A8C-37FF-4FC0-80D1-71C5701EBD5B, OS:18.1, name:iPad Air 13-inch (M2) }
+		{ platform:iOS Simulator, arch:arm64, id:E52817A4-77F7-4F34-94E1-919FFA0C0AA6, OS:18.2, name:iPad Air 13-inch (M2) }
+		{ platform:iOS Simulator, arch:x86_64, id:E52817A4-77F7-4F34-94E1-919FFA0C0AA6, OS:18.2, name:iPad Air 13-inch (M2) }
+		{ platform:iOS Simulator, arch:arm64, id:CB14D274-48FB-42E3-BCD2-57965D018D3E, OS:18.4, name:iPad Air 13-inch (M3) }
+		{ platform:iOS Simulator, arch:x86_64, id:CB14D274-48FB-42E3-BCD2-57965D018D3E, OS:18.4, name:iPad Air 13-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:0630C687-7626-435F-AE9B-DA60BDCFDB63, OS:18.6, name:iPad Air 13-inch (M3) }
+		{ platform:iOS Simulator, arch:x86_64, id:0630C687-7626-435F-AE9B-DA60BDCFDB63, OS:18.6, name:iPad Air 13-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:C88415A9-AAAA-46DA-A455-D7D910280955, OS:26.0, name:iPad Air 13-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:3F8B76E6-B6DB-48CE-BEDE-F7C7DB9C63FE, OS:26.2, name:iPad Air 13-inch (M3) }
+		{ platform:iOS Simulator, arch:arm64, id:0DA691C0-2730-4B92-945A-D73C19815D52, OS:17.0.1, name:iPad Pro (11-inch) (4th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:0DA691C0-2730-4B92-945A-D73C19815D52, OS:17.0.1, name:iPad Pro (11-inch) (4th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:E1AF836E-5858-42AA-A41B-55CB0F308FA5, OS:17.2, name:iPad Pro (11-inch) (4th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:E1AF836E-5858-42AA-A41B-55CB0F308FA5, OS:17.2, name:iPad Pro (11-inch) (4th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:21C8BAA9-C052-4A0D-9605-B25AEC427FB8, OS:17.0.1, name:iPad Pro (12.9-inch) (6th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:21C8BAA9-C052-4A0D-9605-B25AEC427FB8, OS:17.0.1, name:iPad Pro (12.9-inch) (6th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:59A887FA-727A-46DF-9053-B9B386854845, OS:17.2, name:iPad Pro (12.9-inch) (6th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:59A887FA-727A-46DF-9053-B9B386854845, OS:17.2, name:iPad Pro (12.9-inch) (6th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:1262AEDA-8441-4E61-B902-1548DA4A12FD, OS:17.5, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:1262AEDA-8441-4E61-B902-1548DA4A12FD, OS:17.5, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:4E6E37A6-563A-4E49-A01B-242D504BF002, OS:18.1, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:4E6E37A6-563A-4E49-A01B-242D504BF002, OS:18.1, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:A24D48FF-10A3-416B-9953-2DD17BB81771, OS:18.2, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:A24D48FF-10A3-416B-9953-2DD17BB81771, OS:18.2, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:6CAC5617-4EA7-438D-93D3-1FD4D550CEA9, OS:18.4, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:6CAC5617-4EA7-438D-93D3-1FD4D550CEA9, OS:18.4, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:5E164CC2-9320-4026-B8F4-A7074809449C, OS:18.6, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:5E164CC2-9320-4026-B8F4-A7074809449C, OS:18.6, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:252AC7D4-0456-48CB-95C4-2FA976A7FF55, OS:26.0, name:iPad Pro 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:98DC8146-6E95-49E9-9500-6955BF4D4594, OS:26.0, name:iPad Pro 11-inch (M5) }
+		{ platform:iOS Simulator, arch:arm64, id:7F6C191E-4B8C-4D90-AA04-5A9AEEB09C5B, OS:26.2, name:iPad Pro 11-inch (M5) }
+		{ platform:iOS Simulator, arch:arm64, id:7C189980-93A3-4CD0-B821-AEF4DEADC706, OS:17.5, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:7C189980-93A3-4CD0-B821-AEF4DEADC706, OS:17.5, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:9A1EB214-2D1C-49F7-AB8A-25E7D001FB10, OS:18.1, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:9A1EB214-2D1C-49F7-AB8A-25E7D001FB10, OS:18.1, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:93E50E80-741A-46A6-9366-10DB73A5AE72, OS:18.2, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:93E50E80-741A-46A6-9366-10DB73A5AE72, OS:18.2, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:963A7FAB-ED6D-4362-B89E-E19777FB19FA, OS:18.4, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:963A7FAB-ED6D-4362-B89E-E19777FB19FA, OS:18.4, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:A1715271-4B27-4C95-8754-B8B02EF75ED3, OS:18.6, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:x86_64, id:A1715271-4B27-4C95-8754-B8B02EF75ED3, OS:18.6, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:BF32F32E-88F5-402A-8E7B-96D39A7E2E8C, OS:26.0, name:iPad Pro 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:5530D197-8BD7-42BB-A0DD-987054E06086, OS:26.0, name:iPad Pro 13-inch (M5) }
+		{ platform:iOS Simulator, arch:arm64, id:CC5133CD-C4C3-4D33-AD99-2B3186B24598, OS:26.2, name:iPad Pro 13-inch (M5) }
+		{ platform:iOS Simulator, arch:arm64, id:EE84AF95-7939-4A07-96BB-C2DD72CF77AD, OS:17.0.1, name:iPad mini (6th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:EE84AF95-7939-4A07-96BB-C2DD72CF77AD, OS:17.0.1, name:iPad mini (6th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:F9CCAA74-605A-49C2-9CE8-15A32C782AE0, OS:17.2, name:iPad mini (6th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:F9CCAA74-605A-49C2-9CE8-15A32C782AE0, OS:17.2, name:iPad mini (6th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:93E1943A-EE00-43BF-8BC8-38EB55AF316F, OS:17.5, name:iPad mini (6th generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:93E1943A-EE00-43BF-8BC8-38EB55AF316F, OS:17.5, name:iPad mini (6th generation) }
+		{ platform:iOS Simulator, arch:arm64, id:551E101E-1E1E-456A-AAC8-4B882A39C147, OS:18.1, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:x86_64, id:551E101E-1E1E-456A-AAC8-4B882A39C147, OS:18.1, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:943BEE90-5A63-48C4-9521-F55B91A6A51C, OS:18.2, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:x86_64, id:943BEE90-5A63-48C4-9521-F55B91A6A51C, OS:18.2, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:C98A8E33-0BB4-4F44-A2D5-4952DC6130A8, OS:18.4, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:x86_64, id:C98A8E33-0BB4-4F44-A2D5-4952DC6130A8, OS:18.4, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:72AE783C-4DA9-485A-915E-82501CE00AC1, OS:18.6, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:x86_64, id:72AE783C-4DA9-485A-915E-82501CE00AC1, OS:18.6, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:72402E20-7E68-4B61-BA2C-028D7C23C7D5, OS:26.0, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:604A7EE1-38FA-473D-B77D-7149E40DCBE5, OS:26.2, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:0107EBB2-7A3D-47F1-A923-CAF579962673, OS:17.0.1, name:iPhone 15 }
+		{ platform:iOS Simulator, arch:x86_64, id:0107EBB2-7A3D-47F1-A923-CAF579962673, OS:17.0.1, name:iPhone 15 }
+		{ platform:iOS Simulator, arch:arm64, id:D4E57E52-6426-4426-92AD-16E5D325F130, OS:17.2, name:iPhone 15 }
+		{ platform:iOS Simulator, arch:x86_64, id:D4E57E52-6426-4426-92AD-16E5D325F130, OS:17.2, name:iPhone 15 }
+		{ platform:iOS Simulator, arch:arm64, id:EB3F5FB3-418A-44EB-9A85-5E442528F3E9, OS:17.5, name:iPhone 15 }
+		{ platform:iOS Simulator, arch:x86_64, id:EB3F5FB3-418A-44EB-9A85-5E442528F3E9, OS:17.5, name:iPhone 15 }
+		{ platform:iOS Simulator, arch:arm64, id:41512A30-254E-4883-B06A-3B81F7196507, OS:17.0.1, name:iPhone 15 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:41512A30-254E-4883-B06A-3B81F7196507, OS:17.0.1, name:iPhone 15 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:9339A26A-359B-4B57-868E-2894FD78D676, OS:17.2, name:iPhone 15 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:9339A26A-359B-4B57-868E-2894FD78D676, OS:17.2, name:iPhone 15 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:C82648D1-F9E4-48CA-8589-3E490E5A0412, OS:17.5, name:iPhone 15 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:C82648D1-F9E4-48CA-8589-3E490E5A0412, OS:17.5, name:iPhone 15 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:CE04AB16-B4ED-4DC0-B6A5-CDDEB10266A0, OS:17.0.1, name:iPhone 15 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:CE04AB16-B4ED-4DC0-B6A5-CDDEB10266A0, OS:17.0.1, name:iPhone 15 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:36E7E75D-32A0-4A3C-8472-9D1F19F45315, OS:17.2, name:iPhone 15 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:36E7E75D-32A0-4A3C-8472-9D1F19F45315, OS:17.2, name:iPhone 15 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:BE3FE727-7D73-4E97-9054-F5AE305D09E3, OS:17.5, name:iPhone 15 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:BE3FE727-7D73-4E97-9054-F5AE305D09E3, OS:17.5, name:iPhone 15 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:30A25E07-0BED-43C1-A8BD-BE36237D6C63, OS:17.0.1, name:iPhone 15 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:30A25E07-0BED-43C1-A8BD-BE36237D6C63, OS:17.0.1, name:iPhone 15 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:B8D57B4B-EB95-4A45-82A4-5E3C58FEBB99, OS:17.2, name:iPhone 15 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:B8D57B4B-EB95-4A45-82A4-5E3C58FEBB99, OS:17.2, name:iPhone 15 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:1360326D-3CBE-42B5-9084-6C994D1C74B7, OS:17.5, name:iPhone 15 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:1360326D-3CBE-42B5-9084-6C994D1C74B7, OS:17.5, name:iPhone 15 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:F5AA16BC-0399-40B5-A0AC-DEE59E9C4528, OS:18.1, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:x86_64, id:F5AA16BC-0399-40B5-A0AC-DEE59E9C4528, OS:18.1, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:arm64, id:0FCF9E85-243E-4C73-BC76-004E0ACBCFFD, OS:18.2, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:x86_64, id:0FCF9E85-243E-4C73-BC76-004E0ACBCFFD, OS:18.2, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:arm64, id:56C9E0B1-F236-47B2-A4C1-2EE1642DAA30, OS:18.4, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:x86_64, id:56C9E0B1-F236-47B2-A4C1-2EE1642DAA30, OS:18.4, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:arm64, id:4DF2FE5F-8683-4DFB-BA80-57F06A97BA5F, OS:18.6, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:x86_64, id:4DF2FE5F-8683-4DFB-BA80-57F06A97BA5F, OS:18.6, name:iPhone 16 }
+		{ platform:iOS Simulator, arch:arm64, id:DECE21D4-68F2-423A-BC0D-DC9CB3664798, OS:18.1, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:DECE21D4-68F2-423A-BC0D-DC9CB3664798, OS:18.1, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:8B3CE478-3A47-452E-960E-F9BF9470AA7D, OS:18.2, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:8B3CE478-3A47-452E-960E-F9BF9470AA7D, OS:18.2, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:2DC5D37F-6F8E-4D3D-BF81-F18DDF3C9A2A, OS:18.4, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:2DC5D37F-6F8E-4D3D-BF81-F18DDF3C9A2A, OS:18.4, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:0B43EE76-BB79-46F8-904A-14A037C3320F, OS:18.6, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:x86_64, id:0B43EE76-BB79-46F8-904A-14A037C3320F, OS:18.6, name:iPhone 16 Plus }
+		{ platform:iOS Simulator, arch:arm64, id:9D4D8E89-6E96-4803-9B0D-8B57DFCD86B6, OS:18.1, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:9D4D8E89-6E96-4803-9B0D-8B57DFCD86B6, OS:18.1, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:16B01F01-1B55-4626-84CF-8860C8151665, OS:18.2, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:16B01F01-1B55-4626-84CF-8860C8151665, OS:18.2, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:7E138478-19F5-4118-832B-4BC073FE6570, OS:18.4, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:7E138478-19F5-4118-832B-4BC073FE6570, OS:18.4, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:5E22DD9B-0F13-4E5F-8BAC-FB4FEF94A149, OS:18.6, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:x86_64, id:5E22DD9B-0F13-4E5F-8BAC-FB4FEF94A149, OS:18.6, name:iPhone 16 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:E8AC7AE7-CF6E-4234-89C7-CB303B011486, OS:18.1, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:E8AC7AE7-CF6E-4234-89C7-CB303B011486, OS:18.1, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:34B0DA1F-9216-407C-97A3-9E1D16F5F743, OS:18.2, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:34B0DA1F-9216-407C-97A3-9E1D16F5F743, OS:18.2, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:90959EB2-B2F6-41C8-8131-8B79490956F7, OS:18.4, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:90959EB2-B2F6-41C8-8131-8B79490956F7, OS:18.4, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:4CF89C71-6F07-4B4A-896A-609570BF7277, OS:18.6, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:x86_64, id:4CF89C71-6F07-4B4A-896A-609570BF7277, OS:18.6, name:iPhone 16 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:3818E52E-36AB-445E-9CDE-09A7FA2A0FEA, OS:18.4, name:iPhone 16e }
+		{ platform:iOS Simulator, arch:x86_64, id:3818E52E-36AB-445E-9CDE-09A7FA2A0FEA, OS:18.4, name:iPhone 16e }
+		{ platform:iOS Simulator, arch:arm64, id:3669E50A-088C-40B9-AA7A-C34B49076042, OS:18.6, name:iPhone 16e }
+		{ platform:iOS Simulator, arch:x86_64, id:3669E50A-088C-40B9-AA7A-C34B49076042, OS:18.6, name:iPhone 16e }
+		{ platform:iOS Simulator, arch:arm64, id:D4AC5A66-8F8E-46C0-9EE1-13B2950A3BB6, OS:26.0, name:iPhone 16e }
+		{ platform:iOS Simulator, arch:arm64, id:EAAB5328-7F7E-4668-9C08-596DBA89440E, OS:26.2, name:iPhone 16e }
+		{ platform:iOS Simulator, arch:arm64, id:F1277C95-1837-4175-A84A-99A7BFE95314, OS:26.0, name:iPhone 17 }
+		{ platform:iOS Simulator, arch:arm64, id:85D843C6-D185-42FC-B0AA-5B068A13E698, OS:26.2, name:iPhone 17 }
+		{ platform:iOS Simulator, arch:arm64, id:233015D5-70AE-48E9-AFD4-F5344E0EFF87, OS:26.0, name:iPhone 17 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:1CACE085-66B7-4ADF-BF40-27BC301B35E5, OS:26.2, name:iPhone 17 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:7E805BF4-2333-4E1F-9E67-FFF3F8E8B47F, OS:26.0, name:iPhone 17 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:36FB68CB-DEBC-4E81-B272-9D8A69676697, OS:26.2, name:iPhone 17 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:7AED229E-CDAC-4BA3-9E08-B10658E1760A, OS:26.0, name:iPhone Air }
+		{ platform:iOS Simulator, arch:arm64, id:B8FCA32A-D6A2-4F91-96B0-01F34F195182, OS:26.2, name:iPhone Air }
+		{ platform:iOS Simulator, arch:arm64, id:8F4B3816-31D7-4C5E-93BC-543566F6DACD, OS:17.0.1, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:8F4B3816-31D7-4C5E-93BC-543566F6DACD, OS:17.0.1, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:arm64, id:0640091D-170A-4413-A9DD-E318BAA4158D, OS:17.2, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:0640091D-170A-4413-A9DD-E318BAA4158D, OS:17.2, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:arm64, id:857330A2-F4D3-4536-BC02-7A716DBA37E7, OS:17.5, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:857330A2-F4D3-4536-BC02-7A716DBA37E7, OS:17.5, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:arm64, id:A86EE53B-6143-46E6-9165-494D115EFE13, OS:18.1, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:A86EE53B-6143-46E6-9165-494D115EFE13, OS:18.1, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:arm64, id:195B9387-8D89-42A1-AF2E-AE5A5FB4462D, OS:18.2, name:iPhone SE (3rd generation) }
+		{ platform:iOS Simulator, arch:x86_64, id:195B9387-8D89-42A1-AF2E-AE5A5FB4462D, OS:18.2, name:iPhone SE (3rd generation) }
