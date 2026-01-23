@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native';
 import { styled } from 'nativewind';
 import { useNavigation } from '@react-navigation/native';
-import EncryptedStorage from 'react-native-encrypted-storage';
+import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, Shield, Server, Monitor, Mail, Share2,
     Image as ImageIcon, Mic, List, FileText, Brain, ShieldCheck,
@@ -15,20 +15,10 @@ const StyledTouchableOpacity = styled(TouchableOpacity);
 const StyledScrollView = styled(ScrollView);
 
 export default function MenuScreen() {
+    const { user, logout } = useAuth();
     const navigation = useNavigation<any>();
-    const [userInfo, setUserInfo] = useState<any>(null);
 
-    useEffect(() => {
-        const loadUser = async () => {
-            try {
-                const info = await EncryptedStorage.getItem('user_info');
-                if (info) setUserInfo(JSON.parse(info));
-            } catch (e) { console.error(e); }
-        };
-        loadUser();
-    }, []);
-
-    const handleLogout = () => {
+    const handleLogout = async () => {
         Alert.alert(
             "Log Out",
             "Are you sure you want to log out?",
@@ -38,8 +28,7 @@ export default function MenuScreen() {
                     text: "Log Out",
                     style: 'destructive',
                     onPress: async () => {
-                        await EncryptedStorage.removeItem('auth_token');
-                        await EncryptedStorage.removeItem('user_info');
+                        await logout();
                         navigation.reset({
                             index: 0,
                             routes: [{ name: 'Login' }],
@@ -53,7 +42,7 @@ export default function MenuScreen() {
     const handleNavigation = (item: any) => {
         if (item.route) {
             // Check if route exists in our stack (simplified check)
-            const knownRoutes = ['Home', 'Agents', 'Policies', 'SystemAudit', 'AgentDetail', 'AddAgent', 'Settings', 'Productivity', 'Reports'];
+            const knownRoutes = ['Home', 'Agents', 'Policies', 'SystemAudit', 'AgentDetail', 'AddAgent', 'Settings', 'Productivity', 'Reports', 'EventLog', 'Users', 'Tenants', 'CentralServer', 'Billing', 'MailProcessing', 'IcapServer', 'ImageRecognition', 'SpeechRecognition'];
             if (knownRoutes.includes(item.route)) {
                 navigation.navigate(item.route);
             } else {
@@ -64,25 +53,29 @@ export default function MenuScreen() {
         }
     };
 
-    const menuItems = [
-        { name: 'App Dashboard', icon: LayoutDashboard, route: 'Home', desc: 'Overview' },
-        { name: 'My Dashboard', icon: LayoutDashboard, route: null },
-        { name: 'Central Server', icon: Server, route: null },
-        { name: 'Users & Privileges', icon: Users, route: null },
-        { name: 'Tenants', icon: Share2, route: null },
-        { name: 'Agents', icon: Monitor, route: 'Agents', desc: 'Manage Endpoints' },
-        { name: 'Mail Processing', icon: Mail, route: null },
-        { name: 'ICAP Server', icon: Share2, route: null },
-        { name: 'Image Recognition', icon: ImageIcon, route: null },
-        { name: 'Speech Recognition', icon: Mic, route: null },
-        { name: 'Event Log', icon: List, route: null },
-        { name: 'System Audit', icon: ShieldCheck, route: 'SystemAudit', desc: 'View Logs' },
-        { name: 'Employee Pulse', icon: Brain, route: 'Productivity', desc: 'Productivity Analytics' },
-        { name: 'Reports', icon: FileText, route: 'Reports', desc: 'Download Reports' },
-        { name: 'Billing', icon: CreditCard, route: null },
-        { name: 'DLP Policies', icon: Shield, route: 'Policies', desc: 'Security Rules' },
-        { name: 'Settings', icon: Settings, route: 'Settings', desc: 'App Configuration' },
+    const allMenuItems = [
+        { name: 'App Dashboard', icon: LayoutDashboard, route: 'Home', desc: 'Overview', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
+        { name: 'My Dashboard', icon: LayoutDashboard, route: null, roles: ['Analyst'] },
+        { name: 'Central Server', icon: Server, route: 'CentralServer', roles: ['SuperAdmin'] },
+        { name: 'Users & Privileges', icon: Users, route: 'Users', roles: ['SuperAdmin', 'TenantAdmin'] },
+        { name: 'Tenants', icon: Share2, route: 'Tenants', roles: ['SuperAdmin'] },
+        { name: 'Agents', icon: Monitor, route: 'Agents', desc: 'Manage Endpoints', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
+        { name: 'Add Agent', icon: Monitor, route: 'AddAgent', desc: 'Install New Agent', roles: ['SuperAdmin', 'TenantAdmin'] },
+        { name: 'Mail Processing', icon: Mail, route: null, roles: ['SuperAdmin'] },
+        { name: 'ICAP Server', icon: Share2, route: null, roles: ['SuperAdmin'] },
+        { name: 'Image Recognition', icon: ImageIcon, route: null, roles: ['SuperAdmin'] },
+        { name: 'Speech Recognition', icon: Mic, route: null, roles: ['SuperAdmin'] },
+        { name: 'Event Log', icon: List, route: 'EventLog', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
+        { name: 'System Audit', icon: ShieldCheck, route: 'SystemAudit', desc: 'View Logs', roles: ['SuperAdmin', 'TenantAdmin'] },
+        { name: 'Employee Pulse', icon: Brain, route: 'Productivity', desc: 'Productivity Analytics', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
+        { name: 'Reports', icon: FileText, route: 'Reports', desc: 'Download Reports', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
+        { name: 'Billing', icon: CreditCard, route: null, roles: ['TenantAdmin'] },
+        { name: 'DLP Policies', icon: Shield, route: 'Policies', desc: 'Security Rules', roles: ['SuperAdmin', 'TenantAdmin'] },
+        { name: 'Settings', icon: Settings, route: 'Settings', desc: 'App Configuration', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
     ];
+
+    const currentRole = user?.role || 'Analyst';
+    const menuItems = allMenuItems.filter(item => item.roles.includes(currentRole));
 
     return (
         <StyledView className="flex-1 bg-slate-950">
@@ -101,17 +94,17 @@ export default function MenuScreen() {
                 <StyledView className="bg-slate-800/50 p-4 rounded-xl border border-slate-700 flex-row items-center">
                     <StyledView className="w-10 h-10 rounded-full bg-blue-600 items-center justify-center mr-3">
                         <StyledText className="text-white font-bold text-lg">
-                            {userInfo?.username?.charAt(0).toUpperCase() || 'U'}
+                            {user?.username?.charAt(0).toUpperCase() || 'U'}
                         </StyledText>
                     </StyledView>
                     <View>
-                        <StyledText className="text-white font-bold">{userInfo?.username || 'User'}</StyledText>
-                        <StyledText className="text-green-400 text-xs">{userInfo?.role || 'Analyst'}</StyledText>
+                        <StyledText className="text-white font-bold">{user?.username || 'User'}</StyledText>
+                        <StyledText className="text-green-400 text-xs">{currentRole}</StyledText>
                     </View>
                     <StyledView className="flex-1 items-end">
                         <StyledView className="bg-purple-900/50 px-2 py-1 rounded">
                             <StyledText className="text-purple-300 text-[10px] font-bold">
-                                {userInfo?.tenantId ? 'TENANT' : 'GLOBAL'}
+                                {user?.tenantId ? 'TENANT' : 'GLOBAL'}
                             </StyledText>
                         </StyledView>
                     </StyledView>

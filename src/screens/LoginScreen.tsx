@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { api } from '../api/client';
-import EncryptedStorage from 'react-native-encrypted-storage';
+import { useAuth } from '../context/AuthContext';
 import { styled } from 'nativewind';
 
 const StyledView = styled(View);
@@ -14,6 +14,8 @@ export default function LoginScreen({ navigation }: any) {
     const [password, setPassword] = useState('admin123');
     const [loading, setLoading] = useState(false);
 
+    const { login } = useAuth();
+
     const handleLogin = async () => {
         setLoading(true);
         try {
@@ -23,8 +25,7 @@ export default function LoginScreen({ navigation }: any) {
             });
 
             const { token, user } = response.data;
-            await EncryptedStorage.setItem('auth_token', token);
-            await EncryptedStorage.setItem('user_info', JSON.stringify(user));
+            await login(token, user);
 
             Alert.alert('Success', 'Logged in successfully');
             navigation.replace('Home');

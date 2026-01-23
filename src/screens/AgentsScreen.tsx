@@ -88,12 +88,15 @@ export default function AgentsScreen() {
                         </StyledView>
 
                         <StyledView className="flex-row gap-2 justify-end">
-                            <StyledTouchableOpacity className="bg-blue-600 px-3 py-2 rounded">
+                            <StyledTouchableOpacity
+                                className="bg-blue-600 px-3 py-2 rounded"
+                                onPress={() => navigation.navigate('AgentDetail', { agentId: agent.agentId, hostname: agent.hostname, tab: 'logs' })}
+                            >
                                 <StyledText className="text-white text-xs font-bold">View Logs</StyledText>
                             </StyledTouchableOpacity>
                             <StyledTouchableOpacity
                                 className="bg-purple-600 px-3 py-2 rounded"
-                                onPress={() => navigation.navigate('AgentDetail', { agentId: agent.agentId, hostname: agent.hostname })}
+                                onPress={() => navigation.navigate('AgentDetail', { agentId: agent.agentId, hostname: agent.hostname, tab: 'monitor' })}
                             >
                                 <StyledText className="text-white text-xs font-bold">Monitor</StyledText>
                             </StyledTouchableOpacity>

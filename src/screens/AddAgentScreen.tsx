@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Share, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Share, Alert, Platform } from 'react-native';
 import { api, API_URL } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { styled } from 'nativewind';
 import { useNavigation } from '@react-navigation/native';
 
@@ -15,7 +16,16 @@ export default function AddAgentScreen() {
     const [apiKey, setApiKey] = useState<string | null>(null);
     const [selectedOS, setSelectedOS] = useState<'linux' | 'windows' | 'mac'>('linux');
 
+    const { user } = useAuth();
+
     useEffect(() => {
+        // Security check
+        if (!['SuperAdmin', 'TenantAdmin'].includes(user?.role || '')) {
+            Alert.alert("Access Denied", "You do not have permission to view this screen.");
+            navigation.goBack();
+            return;
+        }
+
         const fetchKey = async () => {
             try {
                 const res = await api.get('/api/tenants/api-key');
@@ -29,7 +39,7 @@ export default function AddAgentScreen() {
             }
         };
         fetchKey();
-    }, []);
+    }, [user, navigation]);
 
     const getCommand = () => {
         if (!apiKey) return "Loading...";

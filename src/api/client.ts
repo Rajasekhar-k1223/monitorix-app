@@ -2,7 +2,7 @@ import axios from 'axios';
 import EncryptedStorage from 'react-native-encrypted-storage';
 import { Platform } from 'react-native';
 
-export let API_URL = 'https://watch-sec-python-production.up.railway.app';
+export let API_URL = 'https://api.monitorix.co.in';
 
 export const setApiUrl = (url: string) => {
     API_URL = url;
