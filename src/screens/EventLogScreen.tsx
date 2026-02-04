@@ -35,6 +35,7 @@ export default function EventLogScreen() {
         if (!token || !user) return;
 
         const socket = io(API_URL, {
+            path: '/socket.io',
             transports: ['websocket'],
             auth: { token },
             query: { token }

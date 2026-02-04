@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Dimensions, TextInput, Image, Alert, RefreshControl } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Dimensions, TextInput, Image, Alert, RefreshControl, FlatList } from 'react-native';
+console.log("[WatchSec] JS Bundle Loaded Successfully");
 import { api, API_URL } from '../api/client';
 import { styled } from 'nativewind';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Svg, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useAuth } from '../context/AuthContext';
 import io, { Socket } from 'socket.io-client';
+import { RTCPeerConnection, RTCIceCandidate, RTCSessionDescription, RTCView } from 'react-native-webrtc';
 import EncryptedStorage from 'react-native-encrypted-storage';
 import {
     Activity,
@@ -35,29 +37,42 @@ const { width } = Dimensions.get('window');
 
 // Sparkline Component
 const Sparkline = ({ data, width, height, color }: { data: number[], width: number, height: number, color: string }) => {
-    if (!data || data.length === 0) return null;
-    const max = 100;
-    const min = 0;
-    const range = max - min;
-    const points = data.map((val, i) => {
-        const x = (i / (data.length - 1)) * width;
-        const y = height - ((val - min) / range) * height;
-        return `${x},${y}`;
-    }).join(' ');
-    const fillPath = `M 0,${height} L ${points} L ${width},${height} Z`;
-    const strokePath = `M ${points}`;
-    return (
-        <Svg width={width} height={height}>
-            <Defs>
-                <LinearGradient id={`gradDetail${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={color} stopOpacity="0.3" />
-                    <Stop offset="1" stopColor={color} stopOpacity="0" />
-                </LinearGradient>
-            </Defs>
-            <Path d={fillPath} fill={`url(#gradDetail${color.replace('#', '')})`} />
-            <Path d={strokePath} stroke={color} strokeWidth="2" fill="none" />
-        </Svg>
-    );
+    if (!data || data.length === 0 || !width || !height || width <= 0 || height <= 0) return null;
+
+    try {
+        const max = 100;
+        const min = 0;
+        const range = max - min || 1;
+        const processedData = data.map(v => isNaN(v) ? 0 : v);
+
+        const points = processedData.map((val, i) => {
+            const x = processedData.length > 1 ? (i / (processedData.length - 1)) * width : 0;
+            const y = height - ((val - min) / range) * height;
+            const safeY = isNaN(y) ? height : y;
+            return `${x},${safeY}`;
+        }).join(' ');
+
+        if (!points) return null;
+
+        const fillPath = `M 0,${height} L ${points} L ${width},${height} Z`;
+        const strokePath = `M ${points}`;
+
+        return (
+            <Svg width={width} height={height}>
+                <Defs>
+                    <LinearGradient id={`gradDetail${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
+                        <Stop offset="0" stopColor={color} stopOpacity="0.3" />
+                        <Stop offset="1" stopColor={color} stopOpacity="0" />
+                    </LinearGradient>
+                </Defs>
+                <Path d={fillPath} fill={`url(#gradDetail${color.replace('#', '')})`} />
+                <Path d={strokePath} stroke={color} strokeWidth="2" fill="none" />
+            </Svg>
+        );
+    } catch (e) {
+        console.error("[Sparkline] Render error:", e);
+        return null;
+    }
 };
 
 // Tab Component
@@ -70,6 +85,14 @@ const TabButton = ({ title, active, onPress, Icon }: any) => (
         <StyledText className={`font-bold text-xs uppercase tracking-wider ${active ? 'text-purple-400' : 'text-slate-500'}`}>{title}</StyledText>
     </StyledTouchableOpacity>
 );
+
+const formatDuration = (sec: number) => {
+    if (!sec) return '';
+    if (sec < 60) return `${sec.toFixed(1)}s`;
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}m ${s}s`;
+};
 
 export default function AgentDetailScreen() {
     const route = useRoute<any>();
@@ -144,7 +167,7 @@ export default function AgentDetailScreen() {
                         details: `Status: ${myAgent.Status || 'Online'} | CPU: ${cpu.toFixed(1)}% | MEM: ${memUsedMB.toFixed(1)}MB`,
                         timestamp: new Date().toISOString()
                     };
-                    setLogs(prev => [heartbeatLog, ...prev].slice(0, 5000));
+                    setLogs(prev => mergeUniqueLogs([heartbeatLog], prev));
                 }
             }
         } catch (e) { console.error(e); }
@@ -154,43 +177,119 @@ export default function AgentDetailScreen() {
         fetchSecurityEvents();
     }, [agentId, timeRange, customStartDate]);
 
+    /* Redundant useEffect removed - combined into the one at line 306 */
+
+
+    // Helper to merge new logs with existing logs, removing duplicates
+    const mergeUniqueLogs = (newLogs: any[], existingLogs: any[]) => {
+        const unique = new Map();
+
+        // Add existing logs
+        existingLogs.forEach(log => {
+            if (!log) return;
+            // Key based on content, not index
+            const key = `${log.timestamp}|${log.type}|${log.details}`;
+            unique.set(key, log);
+        });
+
+        // Add/Overwrite with new logs
+        newLogs.forEach(log => {
+            if (!log) return;
+            const key = `${log.timestamp}|${log.type}|${log.details}`;
+            unique.set(key, log);
+        });
+
+        const merged = Array.from(unique.values())
+            .sort((a, b) => {
+                try {
+                    const da = new Date(a.timestamp).getTime();
+                    const db = new Date(b.timestamp).getTime();
+                    if (isNaN(da) || isNaN(db)) return 0;
+                    return db - da;
+                } catch (e) { return 0; }
+            })
+            .slice(0, 2000);
+
+        return merged;
+    };
+
+    // Helper to get date params based on selected range
+    const getDateParams = () => {
+        const params: any = {};
+
+        const toUTCString = (date: Date) => {
+            try {
+                if (!date || isNaN(date.getTime())) return new Date().toISOString();
+                return date.toISOString(); // Standard UTC
+            } catch (e) {
+                return new Date().toISOString();
+            }
+        };
+
+        params.end_date = toUTCString(new Date());
+
+        if (timeRange === '24h') {
+            const start = new Date();
+            start.setHours(start.getHours() - 24);
+            params.start_date = toUTCString(start);
+        } else if (timeRange === '7d') {
+            const start = new Date();
+            start.setDate(start.getDate() - 7);
+            params.start_date = toUTCString(start);
+        } else if (timeRange === '30d') {
+            const start = new Date();
+            start.setDate(start.getDate() - 30);
+            params.start_date = toUTCString(start);
+        } else if (timeRange === 'custom') {
+            // customStartDate is YYYY-MM-DD
+            const start = new Date(customStartDate);
+            start.setHours(0, 0, 0, 0);
+            params.start_date = toUTCString(start);
+
+            const end = new Date(customStartDate);
+            end.setHours(23, 59, 59, 999);
+            params.end_date = toUTCString(end);
+        }
+        return params;
+    };
+
     const fetchSecurityEvents = async () => {
+        if (!agentId) return;
         setLogsError(null);
         try {
-            const params: any = {};
-            const now = new Date();
-
-            if (timeRange === '24h') {
-                params.hours = 24;
-                console.log("[AgentDetail] Fetching Logs: Last 24h (Server-Calculated)");
-            } else if (timeRange === '7d') {
-                params.hours = 168; // 7 * 24
-            } else if (timeRange === '30d') {
-                params.hours = 720; // 30 * 24
-            } else if (timeRange === 'custom') {
-                // Simple YYYY-MM-DD to ISO (Client Specific)
-                params.start_date = new Date(customStartDate).toISOString();
-                // End of that day
-                const end = new Date(customStartDate);
-                end.setHours(23, 59, 59, 999);
-                params.end_date = end.toISOString();
-            }
+            console.log("[FetchEvents] Starting for:", agentId);
+            const dateParams = getDateParams();
+            const params: any = {
+                ...dateParams,
+                agent_id: agentId,
+                date_range: timeRange
+            };
 
             const res = await api.get(`/api/events/${agentId}`, { params });
-            if (res.data) {
-                // Normalize keys from backend (Type -> type, Details -> details)
-                const normalized = res.data.map((l: any) => ({
+            console.log("[FetchEvents] Response status:", res.status);
+
+            if (res.data && Array.isArray(res.data)) {
+                const normalized = res.data.map((l: any, idx: number) => ({
+                    id: l.id || l._id || `${Date.now()}-${idx}`,
                     type: l.Type || l.type || 'Event',
-                    details: l.Details || l.details || '',
+                    details: l.Details || l.details || 'No details',
                     timestamp: l.Timestamp || l.timestamp || new Date().toISOString()
                 }));
-                setLogs(normalized);
+
+                console.log(`[FetchEvents] Success. Got ${normalized.length} events.`);
+
+                setLogs(prev => {
+                    const merged = mergeUniqueLogs(normalized, prev);
+                    console.log(`[LogUpdate] Prev: ${prev.length}, Merged: ${merged.length}`);
+                    return merged;
+                });
             } else {
+                console.log("[FetchEvents] No list data received:", res.data);
                 setLogs([]);
             }
         } catch (e: any) {
-            console.error("Fetch Events Error:", e);
-            setLogsError(e.response?.data?.detail || e.message || "Failed to load logs");
+            console.error("[FetchEvents] CRITICAL ERROR:", e);
+            setLogsError(e.response?.data?.detail || e.message || "Network Error");
         }
     };
 
@@ -201,14 +300,20 @@ export default function AgentDetailScreen() {
     };
 
     useEffect(() => {
+        if (!agentId) return;
+        console.log("[AgentDetail] Starting status polling for:", agentId);
         fetchStatus();
-        fetchSecurityEvents();
-        const interval = setInterval(fetchStatus, 3000);
-        return () => clearInterval(interval);
+        const interval = setInterval(fetchStatus, 5000);
+        return () => {
+            console.log("[AgentDetail] Stopping status polling for:", agentId);
+            clearInterval(interval);
+        };
     }, [agentId]);
 
     const [frame, setFrame] = useState<string | null>(null);
     const [isStreaming, setIsStreaming] = useState(false);
+    const pcRef = useRef<RTCPeerConnection | null>(null);
+    const [remoteStream, setRemoteStream] = useState<any>(null);
 
     useEffect(() => {
         let active = true;
@@ -219,8 +324,10 @@ export default function AgentDetailScreen() {
             console.log(`[AgentDetail] Connecting Socket... Agent: ${agentId} Tenant: ${user.tenantId}`);
 
             const socket = io(API_URL, {
+                path: '/socket.io',
                 transports: ['websocket'],
-                query: { token }
+                query: { token },
+                auth: { token }
             });
             socketRef.current = socket;
 
@@ -245,7 +352,7 @@ export default function AgentDetailScreen() {
                             details: evt.details || evt.Details || '',
                             timestamp: evt.timestamp || evt.Timestamp || new Date().toISOString()
                         };
-                        setLogs(prev => [normalized, ...prev].slice(0, 5000));
+                        setLogs(prev => mergeUniqueLogs([normalized], prev));
                     }
                 }
             });
@@ -261,7 +368,7 @@ export default function AgentDetailScreen() {
                             details: evt.details || evt.Details || `${evt.ProcessName || ''} ${evt.WindowTitle || ''}`.trim(),
                             timestamp: evt.timestamp || evt.Timestamp || new Date().toISOString()
                         };
-                        setLogs(prev => [normalized, ...prev].slice(0, 5000));
+                        setLogs(prev => mergeUniqueLogs([normalized], prev));
                     }
                 }
             });
@@ -274,18 +381,68 @@ export default function AgentDetailScreen() {
                         details: evt.details || evt.Details || `${evt.ProcessName || ''} ${evt.WindowTitle || ''}`.trim(),
                         timestamp: evt.timestamp || evt.Timestamp || new Date().toISOString()
                     };
-                    setLogs(prev => [normalized, ...prev].slice(0, 5000));
+                    setLogs(prev => mergeUniqueLogs([normalized], prev));
                 }
             };
 
             socket.on('new_client_activity', handleGenericEvent);
             socket.on('new_event', handleGenericEvent);
 
-            socket.on('receive_stream_frame', (data: any) => {
+            socket.on('stream_frame', (data: any) => {
                 if (data.agentId === agentId && data.image) {
                     setFrame(data.image);
                 }
             });
+
+            // WebRTC Signaling (DISABLED: Backend uses MJPEG)
+            /*
+            socket.on('webrtc_offer', async (data: any) => {
+                console.log("[AgentDetail] Received WebRTC Offer");
+                if (pcRef.current) pcRef.current.close();
+
+                const pc = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                });
+                pcRef.current = pc;
+
+                pc.onaddstream = (event) => {
+                    console.log("[AgentDetail] Received Remote Stream");
+                    setRemoteStream(event.stream);
+                };
+
+                pc.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        socket.emit('ice_candidate', {
+                            target: agentId,
+                            candidate: event.candidate
+                        });
+                    }
+                };
+
+                try {
+                    await pc.setRemoteDescription(new RTCSessionDescription(data));
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    socket.emit('webrtc_answer', {
+                        target: agentId,
+                        sdp: answer.sdp,
+                        type: answer.type
+                    });
+                } catch (err) {
+                    console.error("[AgentDetail] WebRTC Error:", err);
+                }
+            });
+
+            socket.on('ice_candidate', async (data: any) => {
+                if (pcRef.current) {
+                    try {
+                        await pcRef.current.addIceCandidate(new RTCIceCandidate(data.candidate));
+                    } catch (e) {
+                        console.error("[AgentDetail] Error adding ICE:", e);
+                    }
+                }
+            });
+            */
 
             // Terminal
             socket.on('TerminalOutput', (data: any) => {
@@ -314,7 +471,14 @@ export default function AgentDetailScreen() {
             });
         };
         setupSocket();
-        return () => { active = false; socketRef.current?.disconnect(); };
+        return () => {
+            active = false;
+            socketRef.current?.disconnect();
+            if (pcRef.current) {
+                pcRef.current.close();
+                pcRef.current = null;
+            }
+        };
     }, [agentId, token, user]);
 
     const handleToggleStream = () => {
@@ -371,21 +535,53 @@ export default function AgentDetailScreen() {
         }
     }, [activeTab]);
 
+
+
     const fetchData = async () => {
         if (!token || !agentId) return;
         setLoading(true);
         try {
+
+
             if (activeTab === 'screenshots') {
+                // Backend does not support date params -> Fetch ALL and filter client-side
                 const res = await api.get(`/api/screenshots/list/${agentId}`);
-                setScreenshots(res.data || []);
+                let allScreenshots = res.data || [];
+
+                // Client-side filtering
+                const dateParams = getDateParams();
+                if (dateParams.start_date) {
+                    const start = new Date(dateParams.start_date);
+                    allScreenshots = allScreenshots.filter((s: any) => new Date(s.Timestamp) >= start);
+                }
+                if (dateParams.end_date) {
+                    const end = new Date(dateParams.end_date);
+                    allScreenshots = allScreenshots.filter((s: any) => new Date(s.Timestamp) <= end);
+                }
+
+                setScreenshots(allScreenshots);
             } else if (activeTab === 'activity') {
-                const res = await api.get(`/api/events/activity/${agentId}`);
+                const prodParams: any = {};
+                if (timeRange === '24h') prodParams.days = 1;
+                else if (timeRange === '7d') prodParams.days = 7;
+                else if (timeRange === '30d') prodParams.days = 30;
+                else if (timeRange === 'custom') {
+                    const dateParams = getDateParams();
+                    prodParams.from_date = dateParams.start_date;
+                    prodParams.to_date = dateParams.end_date;
+                }
+
+                const res = await api.get(`/api/events/activity/${agentId}`, { params: prodParams });
                 setActivityLogs(res.data || []);
             } else if (activeTab === 'mail') {
-                const res = await api.get(`/api/mail`);
-                // Filter mail client-side as backend might not have agent-specific endpoint yet
-                const filtered = (res.data || []).filter((m: any) => m.AgentId === agentId);
-                setMailLogs(filtered);
+                const params = getDateParams();
+                const res = await api.get(`/api/mail/${agentId}`, { params });
+                // Note: /api/mail is likely generic, but /api/mail/{agent_id} is specific if implemented.
+                // The previous code used /api/mail + client side filter.
+                // Step 396 showed: @router.get("/{agent_id}") for mail.
+                // So /api/mail/{agentId} is CORRECT.
+
+                setMailLogs(res.data || []);
             }
         } catch (e) {
             console.error("Fetch Error:", e);
@@ -409,6 +605,19 @@ export default function AgentDetailScreen() {
         });
         Alert.alert("Success", `Command ${type} sent to agent.`);
     };
+
+    if (!agentId) {
+        return (
+            <StyledView className="flex-1 bg-slate-950 items-center justify-center">
+                <StyledText className="text-white">Agent ID missing in route params.</StyledText>
+                <StyledTouchableOpacity onPress={() => navigation.goBack()} className="mt-4 bg-blue-600 px-4 py-2 rounded">
+                    <StyledText className="text-white font-bold">Go Back</StyledText>
+                </StyledTouchableOpacity>
+            </StyledView>
+        );
+    }
+
+    console.log(`[AgentDetail] Rendering. activeTab: ${activeTab}, Logs: ${logs.length}, Loading: ${loading}`);
 
     return (
         <StyledView className="flex-1 bg-slate-950">
@@ -437,395 +646,436 @@ export default function AgentDetailScreen() {
                 </StyledScrollView>
             </StyledView>
 
-            <StyledScrollView
-                contentContainerStyle={{ padding: 16 }}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
-            >
-                {activeTab === 'monitor' && (
-                    <>
-                        <StyledView className="bg-black rounded-xl h-48 mb-6 border border-slate-700 items-center justify-center relative overflow-hidden">
-                            {frame ? (
-                                <StyledView className="w-full h-full">
-                                    <StyledImage
-                                        source={{ uri: `data:image/jpeg;base64,${frame}` }}
-                                        className="w-full h-full"
-                                        resizeMode="contain"
-                                    />
-                                    <StyledView className="absolute top-2 right-2 px-2 py-1 bg-red-600 rounded">
-                                        <StyledText className="text-white text-xs font-bold animate-pulse">LIVE</StyledText>
+            {activeTab === 'logs' ? (
+                <FlatList
+                    style={{ flex: 1 }}
+                    data={logs}
+                    keyExtractor={(item, index) => index.toString()}
+                    initialNumToRender={20}
+                    maxToRenderPerBatch={20}
+                    windowSize={10}
+                    removeClippedSubviews={true}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
+                    contentContainerStyle={{ padding: 16 }}
+                    renderItem={({ item: log }) => {
+
+                        return (
+                            <StyledView className="bg-slate-900 p-3 rounded-lg mb-2 border border-slate-800 border-l-4" style={{ borderLeftColor: (log.type || '').toLowerCase().includes('threat') ? '#ef4444' : '#3b82f6' }}>
+                                <StyledView className="flex-row justify-between mb-1">
+                                    <StyledText className="text-white font-bold text-xs">{log.type || 'Event'}</StyledText>
+                                    <StyledText className="text-gray-500 text-[10px]">
+                                        {log.timestamp ? new Date(log.timestamp).toLocaleString() : new Date().toLocaleString()}
+                                    </StyledText>
+                                </StyledView>
+                                <StyledText className="text-gray-400 text-xs">{log.details}</StyledText>
+                            </StyledView>
+                        );
+                    }}
+                    ListEmptyComponent={
+                        <StyledText className="text-gray-600 italic text-center py-8">Waiting for events...</StyledText>
+                    }
+                    ListHeaderComponent={
+                        <>
+                            {/* Debug / Status Info */}
+                            <StyledView className="mb-4 bg-slate-800 p-2 rounded">
+                                <StyledText className="text-gray-400 text-xs text-center">
+                                    Displaying {logs.length} events
+                                </StyledText>
+                                <StyledText className="text-gray-600 text-[10px] text-center">
+                                    Range: {timeRange} (Req: {getDateParams().start_date?.split('T')?.[1] || 'ALL'})
+                                </StyledText>
+                            </StyledView>
+
+                            {/* Heartbeat Visualization */}
+                            <StyledView className="bg-slate-900 p-4 rounded-xl border border-slate-800 mb-6">
+                                <StyledText className="text-white font-bold mb-4">System Health (Live)</StyledText>
+                                <View style={{ height: 80, overflow: 'hidden' }}>
+                                    <View style={{ position: 'absolute', top: 0, left: 0 }}>
+                                        <Sparkline data={cpuHistory} width={width - 66} height={80} color="#8b5cf6" />
+                                    </View>
+                                    <View style={{ position: 'absolute', top: 0, left: 0, opacity: 0.6 }}>
+                                        <Sparkline data={memHistory} width={width - 66} height={80} color="#10b981" />
+                                    </View>
+                                </View>
+                                <StyledView className="flex-row justify-between mt-2">
+                                    <StyledView className="flex-row items-center gap-2">
+                                        <StyledView className="w-2 h-2 rounded-full bg-purple-500" />
+                                        <StyledText className="text-purple-400 text-xs font-bold">CPU: {cpuHistory[cpuHistory.length - 1].toFixed(1)}%</StyledText>
+                                    </StyledView>
+                                    <StyledView className="flex-row items-center gap-2">
+                                        <StyledView className="w-2 h-2 rounded-full bg-emerald-500" />
+                                        <StyledText className="text-emerald-400 text-xs font-bold">MEM: {memHistory[memHistory.length - 1]?.toFixed(0)} MB</StyledText>
                                     </StyledView>
                                 </StyledView>
-                            ) : (
-                                <StyledView className="items-center">
-                                    <StyledText className="text-gray-500 font-mono mb-2">[NO VIDEO SIGNAL]</StyledText>
-                                    <StyledText className="text-gray-600 text-xs">Waiting for stream...</StyledText>
+                            </StyledView>
+
+                            <StyledView className="bg-slate-900 p-4 rounded-xl border border-slate-800 mb-6">
+                                <StyledView className="flex-row justify-between items-center mb-4">
+                                    <StyledText className="text-white font-bold text-lg">Development Logs</StyledText>
+                                    <StyledTouchableOpacity
+                                        onPress={() => handleToggleDevLogs(!isDevLogsEnabled)}
+                                        className={`px-3 py-1 rounded-full ${isDevLogsEnabled ? 'bg-purple-600' : 'bg-slate-700'}`}
+                                    >
+                                        <StyledText className="text-white text-[10px] font-bold">
+                                            {isDevLogsEnabled ? 'ENABLED' : 'DISABLED'}
+                                        </StyledText>
+                                    </StyledTouchableOpacity>
                                 </StyledView>
-                            )}
 
-                            <StyledView className="absolute bottom-2 right-2">
-                                <StyledTouchableOpacity
-                                    onPress={handleToggleStream}
-                                    className={`px-3 py-1 rounded ${isStreaming ? 'bg-red-600' : 'bg-green-600'}`}
-                                >
-                                    <StyledText className="text-white text-xs font-bold">
-                                        {isStreaming ? 'STOP' : 'CONNECT'}
-                                    </StyledText>
-                                </StyledTouchableOpacity>
+                                {isDevLogsEnabled ? (
+                                    <StyledView className="bg-black p-3 rounded-lg border border-slate-800 h-60">
+                                        <StyledScrollView nestedScrollEnabled={true}>
+                                            {devLogs.length > 0 ? devLogs.map((log, i) => (
+                                                <StyledText key={i} className="text-green-500 font-mono text-[10px] mb-1">
+                                                    {log}
+                                                </StyledText>
+                                            )) : (
+                                                <StyledText className="text-gray-600 italic text-[10px]">Waiting for logs...</StyledText>
+                                            )}
+                                        </StyledScrollView>
+                                    </StyledView>
+                                ) : (
+                                    <StyledView className="py-4 items-center">
+                                        <StyledText className="text-gray-600 text-xs text-center">Enable Development Logs to see live debug output from the agent.</StyledText>
+                                    </StyledView>
+                                )}
                             </StyledView>
-                        </StyledView>
 
-                        <StyledView className="bg-slate-900 p-4 rounded-xl border border-slate-800 mb-6">
-                            <StyledText className="text-white font-bold mb-4">Live Resources</StyledText>
-                            <View style={{ height: 100, overflow: 'hidden' }}>
-                                <View style={{ position: 'absolute', top: 0, left: 0 }}>
-                                    <Sparkline data={cpuHistory} width={width - 66} height={100} color="#8b5cf6" />
-                                </View>
-                                <View style={{ position: 'absolute', top: 0, left: 0, opacity: 0.6 }}>
-                                    <Sparkline data={memHistory} width={width - 66} height={100} color="#10b981" />
-                                </View>
-                            </View>
-                            <StyledView className="flex-row justify-between mt-2">
-                                <StyledText className="text-purple-400 text-xs font-bold">CPU: {cpuHistory[cpuHistory.length - 1].toFixed(1)}%</StyledText>
-                                <StyledText className="text-emerald-400 text-xs font-bold">MEM: {memHistory[memHistory.length - 1]?.toFixed(0)} MB</StyledText>
+                            <StyledView>
+                                {/* Date Filters */}
+                                <StyledView className="mb-4">
+                                    <StyledView className="flex-row bg-slate-800 rounded-lg p-1 mb-2">
+                                        {['24h', '7d', '30d', 'all', 'custom'].map(r => (
+                                            <StyledTouchableOpacity
+                                                key={r}
+                                                onPress={() => {
+                                                    setTimeRange(r as any);
+                                                    if (r === 'custom') setShowCustomDate(true);
+                                                    else setShowCustomDate(false);
+                                                }}
+                                                className={`flex-1 py-2 rounded ${timeRange === r ? 'bg-indigo-600' : 'transparent'}`}
+                                            >
+                                                <StyledText className={`text-center text-[10px] font-bold uppercase ${timeRange === r ? 'text-white' : 'text-gray-400'}`}>
+                                                    {r}
+                                                </StyledText>
+                                            </StyledTouchableOpacity>
+                                        ))}
+                                    </StyledView>
+
+                                    {showCustomDate && (
+                                        <StyledView className="flex-row items-center gap-2 bg-slate-800 p-2 rounded-lg border border-slate-700">
+                                            <StyledText className="text-gray-400 text-xs">Date (YYYY-MM-DD):</StyledText>
+                                            <StyledTextInput
+                                                value={customStartDate}
+                                                onChangeText={setCustomStartDate}
+                                                className="flex-1 text-white bg-slate-900 p-2 rounded text-xs font-mono"
+                                                placeholder="2024-01-01"
+                                                placeholderTextColor="#64748b"
+                                            />
+                                            <StyledTouchableOpacity onPress={fetchSecurityEvents} className="bg-indigo-600 p-2 rounded">
+                                                <StyledText className="text-white text-xs font-bold">Go</StyledText>
+                                            </StyledTouchableOpacity>
+                                        </StyledView>
+                                    )}
+                                </StyledView>
+
+                                <StyledText className="text-white font-bold mb-4 text-lg">Live Event Log</StyledText>
+                                {logsError && (
+                                    <StyledView className="bg-red-900/20 p-4 rounded-lg border border-red-500/50 mb-4">
+                                        <StyledText className="text-red-400 text-center font-bold">Error Loading Logs</StyledText>
+                                        <StyledText className="text-red-300 text-center text-xs mt-1">{logsError}</StyledText>
+                                        <StyledTouchableOpacity onPress={fetchSecurityEvents} className="mt-2 bg-red-900/50 p-2 rounded self-center">
+                                            <StyledText className="text-white text-xs">Retry</StyledText>
+                                        </StyledTouchableOpacity>
+                                    </StyledView>
+                                )}
                             </StyledView>
-                        </StyledView>
-                    </>
-                )}
+                        </>
+                    }
+                />
+            ) : (
+                <StyledScrollView
+                    contentContainerStyle={{ padding: 16 }}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
+                >
+                    {activeTab === 'monitor' && (
+                        <>
+                            <StyledView className="bg-black rounded-xl h-48 mb-6 border border-slate-700 items-center justify-center relative overflow-hidden">
+                                {(remoteStream || frame) ? (
+                                    <StyledView className="w-full h-full">
+                                        {remoteStream && RTCView ? (
+                                            <RTCView
+                                                streamURL={remoteStream.toURL()}
+                                                style={{ width: '100%', height: '100%' }}
+                                                objectFit="contain"
+                                            />
+                                        ) : (
+                                            <StyledImage
+                                                source={{ uri: `data:image/jpeg;base64,${frame}` }}
+                                                className="w-full h-full"
+                                                resizeMode="contain"
+                                            />
+                                        )}
+                                        <StyledView className="absolute top-2 right-2 px-2 py-1 bg-red-600 rounded">
+                                            <StyledText className="text-white text-xs font-bold animate-pulse">LIVE</StyledText>
+                                        </StyledView>
+                                    </StyledView>
+                                ) : (
+                                    <StyledView className="items-center">
+                                        <StyledText className="text-gray-500 font-mono mb-2">[NO VIDEO SIGNAL]</StyledText>
+                                        <StyledText className="text-gray-600 text-xs">Waiting for stream...</StyledText>
+                                    </StyledView>
+                                )}
 
-                {activeTab === 'logs' && (
-                    <>
-                        {/* Heartbeat Visualization */}
-                        <StyledView className="bg-slate-900 p-4 rounded-xl border border-slate-800 mb-6">
-                            <StyledText className="text-white font-bold mb-4">System Health (Live)</StyledText>
-                            <View style={{ height: 80, overflow: 'hidden' }}>
-                                <View style={{ position: 'absolute', top: 0, left: 0 }}>
-                                    <Sparkline data={cpuHistory} width={width - 66} height={80} color="#8b5cf6" />
+                                <StyledView className="absolute bottom-2 right-2">
+                                    <StyledTouchableOpacity
+                                        onPress={handleToggleStream}
+                                        className={`px-3 py-1 rounded ${isStreaming ? 'bg-red-600' : 'bg-green-600'}`}
+                                    >
+                                        <StyledText className="text-white text-xs font-bold">
+                                            {isStreaming ? 'STOP' : 'CONNECT'}
+                                        </StyledText>
+                                    </StyledTouchableOpacity>
+                                </StyledView>
+                            </StyledView>
+
+                            <StyledView className="bg-slate-900 p-4 rounded-xl border border-slate-800 mb-6">
+                                <StyledText className="text-white font-bold mb-4">Live Resources</StyledText>
+                                <View style={{ height: 100, overflow: 'hidden' }}>
+                                    <View style={{ position: 'absolute', top: 0, left: 0 }}>
+                                        <Sparkline data={cpuHistory} width={width - 66} height={100} color="#8b5cf6" />
+                                    </View>
+                                    <View style={{ position: 'absolute', top: 0, left: 0, opacity: 0.6 }}>
+                                        <Sparkline data={memHistory} width={width - 66} height={100} color="#10b981" />
+                                    </View>
                                 </View>
-                                <View style={{ position: 'absolute', top: 0, left: 0, opacity: 0.6 }}>
-                                    <Sparkline data={memHistory} width={width - 66} height={80} color="#10b981" />
-                                </View>
-                            </View>
-                            <StyledView className="flex-row justify-between mt-2">
-                                <StyledView className="flex-row items-center gap-2">
-                                    <StyledView className="w-2 h-2 rounded-full bg-purple-500" />
+                                <StyledView className="flex-row justify-between mt-2">
                                     <StyledText className="text-purple-400 text-xs font-bold">CPU: {cpuHistory[cpuHistory.length - 1].toFixed(1)}%</StyledText>
-                                </StyledView>
-                                <StyledView className="flex-row items-center gap-2">
-                                    <StyledView className="w-2 h-2 rounded-full bg-emerald-500" />
                                     <StyledText className="text-emerald-400 text-xs font-bold">MEM: {memHistory[memHistory.length - 1]?.toFixed(0)} MB</StyledText>
                                 </StyledView>
                             </StyledView>
-                        </StyledView>
+                        </>
+                    )}
 
-                        <StyledView className="bg-slate-900 p-4 rounded-xl border border-slate-800 mb-6">
-                            <StyledView className="flex-row justify-between items-center mb-4">
-                                <StyledText className="text-white font-bold text-lg">Development Logs</StyledText>
-                                <StyledTouchableOpacity
-                                    onPress={() => handleToggleDevLogs(!isDevLogsEnabled)}
-                                    className={`px-3 py-1 rounded-full ${isDevLogsEnabled ? 'bg-purple-600' : 'bg-slate-700'}`}
-                                >
-                                    <StyledText className="text-white text-[10px] font-bold">
-                                        {isDevLogsEnabled ? 'ENABLED' : 'DISABLED'}
-                                    </StyledText>
+                    {activeTab === 'remote' && (
+                        <StyledView className="gap-6">
+                            <StyledView className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
+                                <StyledText className="text-white font-bold text-xl mb-4">Remote Control</StyledText>
+                                <StyledView className="flex-row flex-wrap gap-3">
+                                    <StyledTouchableOpacity
+                                        onPress={() => handleRemoteAction('lock')}
+                                        className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
+                                    >
+                                        <Lock size={24} color="#ef4444" />
+                                        <StyledText className="text-white font-bold mt-2 text-xs">Lock Input</StyledText>
+                                    </StyledTouchableOpacity>
+                                    <StyledTouchableOpacity
+                                        onPress={() => handleRemoteAction('block_input', { enabled: false })}
+                                        className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
+                                    >
+                                        <Unlock size={24} color="#10b981" />
+                                        <StyledText className="text-white font-bold mt-2 text-xs">Unlock</StyledText>
+                                    </StyledTouchableOpacity>
+                                </StyledView>
+
+                                <StyledView className="flex-row gap-3 mt-4">
+                                    <StyledTouchableOpacity
+                                        onPress={() => handleRemoteAction('start_recording')}
+                                        className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
+                                    >
+                                        <Zap size={24} color="#f59e0b" />
+                                        <StyledText className="text-white font-bold mt-2 text-xs">Rec Session</StyledText>
+                                    </StyledTouchableOpacity>
+                                    <StyledTouchableOpacity
+                                        onPress={() => {
+                                            if (!socketRef.current) return;
+                                            socketRef.current.emit('TakeScreenshot', { AgentId: agentId });
+                                            Alert.alert("Success", "Screenshot command sent.");
+                                        }}
+                                        className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
+                                    >
+                                        <ImageIcon size={24} color="#3b82f6" />
+                                        <StyledText className="text-white font-bold mt-2 text-xs">Capture Now</StyledText>
+                                    </StyledTouchableOpacity>
+                                </StyledView>
+                                <StyledText className="text-slate-500 text-[10px] mt-6 text-center italic">Advanced keyboard/mouse controls are available in the Web Portal.</StyledText>
+                            </StyledView>
+                        </StyledView>
+                    )}
+
+                    {activeTab === 'screenshots' && (
+                        <StyledView>
+                            <StyledText className="text-white font-bold text-lg mb-4">Screenshots Gallery</StyledText>
+                            {loading ? (
+                                <StyledText className="text-slate-500 text-center py-20">Loading gallery...</StyledText>
+                            ) : screenshots.length > 0 ? (
+                                <StyledView className="flex-row flex-wrap gap-2">
+                                    {screenshots.map((s, i) => (
+                                        <StyledView key={i} className="w-[48%] bg-slate-900 rounded-lg overflow-hidden border border-slate-800">
+                                            <StyledImage
+                                                source={{ uri: `${API_URL}${s.Url}&token=${token}` }}
+                                                className="w-full h-32 bg-black"
+                                                resizeMode="cover"
+                                            />
+                                            <StyledView className="p-2">
+                                                <StyledText className="text-slate-400 text-[9px] font-mono" numberOfLines={1}>{new Date(s.Timestamp).toLocaleString()}</StyledText>
+                                                {s.IsAlert && (
+                                                    <StyledView className="mt-1 bg-red-900/30 self-start px-1 rounded border border-red-500/50">
+                                                        <StyledText className="text-red-400 text-[8px] font-bold">ALERT</StyledText>
+                                                    </StyledView>
+                                                )}
+                                            </StyledView>
+                                        </StyledView>
+                                    ))}
+                                </StyledView>
+                            ) : (
+                                <StyledView className="py-20 items-center justify-center">
+                                    <ImageIcon size={48} color="#1e293b" />
+                                    <StyledText className="text-slate-600 mt-4 text-center">No screenshots captured yet.</StyledText>
+                                </StyledView>
+                            )}
+                        </StyledView>
+                    )}
+
+                    {activeTab === 'activity' && (
+                        <StyledView>
+                            <StyledText className="text-white font-bold text-lg mb-4">Activity Timeline</StyledText>
+                            {loading ? (
+                                <StyledText className="text-slate-500 text-center py-20">Loading timeline...</StyledText>
+                            ) : activityLogs.length > 0 ? (
+                                activityLogs.map((log, i) => (
+                                    <StyledView key={i} className="bg-slate-900 p-3 rounded-lg mb-2 border border-slate-800 flex-row items-center gap-3">
+                                        <StyledView className="w-1 h-8 rounded-full bg-purple-500" />
+                                        <StyledView className="flex-1">
+                                            <StyledView className="flex-row justify-between mb-1">
+                                                <StyledText className="text-purple-400 font-bold text-xs">{log.ProcessName || log.ActivityType}</StyledText>
+                                                <StyledView className="flex-row gap-2">
+                                                    <StyledText className="text-green-400 font-bold text-[9px]">
+                                                        {formatDuration(log.DurationSeconds || log.durationSeconds)}
+                                                    </StyledText>
+                                                    <StyledText className="text-slate-600 text-[9px]">{new Date(log.Timestamp).toLocaleTimeString()}</StyledText>
+                                                </StyledView>
+                                            </StyledView>
+                                            <StyledText className="text-slate-300 text-xs" numberOfLines={1}>{log.WindowTitle || log.Url || 'System Activity'}</StyledText>
+                                        </StyledView>
+                                    </StyledView>
+                                ))
+                            ) : (
+                                <StyledView className="py-20 items-center justify-center">
+                                    <Zap size={48} color="#1e293b" />
+                                    <StyledText className="text-slate-600 mt-4 text-center">No activity recorded today.</StyledText>
+                                </StyledView>
+                            )}
+                        </StyledView>
+                    )}
+
+                    {activeTab === 'mail' && (
+                        <StyledView>
+                            <StyledText className="text-white font-bold text-lg mb-4">Email Logs (DLP)</StyledText>
+                            {loading ? (
+                                <StyledText className="text-slate-500 text-center py-20">Monitoring mail traffic...</StyledText>
+                            ) : mailLogs.length > 0 ? (
+                                mailLogs.map((m, i) => (
+                                    <StyledView key={i} className="bg-slate-900 p-4 rounded-xl mb-3 border border-slate-800">
+                                        <StyledView className="flex-row justify-between mb-2">
+                                            <StyledText className="text-blue-400 font-bold text-xs" numberOfLines={1}>{m.Subject || '(No Subject)'}</StyledText>
+                                            <StyledView className={`px-2 py-0.5 rounded ${m.RiskLevel === 'High' ? 'bg-red-900/30' : 'bg-green-900/30'}`}>
+                                                <StyledText className={`text-[9px] font-bold ${m.RiskLevel === 'High' ? 'text-red-400' : 'text-green-400'}`}>{m.RiskLevel}</StyledText>
+                                            </StyledView>
+                                        </StyledView>
+                                        <StyledText className="text-slate-400 text-[10px] mb-1">From: {m.Sender}</StyledText>
+                                        <StyledText className="text-slate-400 text-[10px] mb-2">To: {m.Recipient}</StyledText>
+                                        <StyledText className="text-slate-500 text-[9px] italic" numberOfLines={2}>{m.BodyPreview}</StyledText>
+                                    </StyledView>
+                                ))
+                            ) : (
+                                <StyledView className="py-20 items-center justify-center">
+                                    <Mail size={48} color="#1e293b" />
+                                    <StyledText className="text-slate-600 mt-4 text-center">No intercepted mail found.</StyledText>
+                                </StyledView>
+                            )}
+                        </StyledView>
+                    )}
+
+                    {activeTab === 'specs' && (
+                        <SpecsComponent agent={agent} hostname={hostname} />
+                    )}
+
+                    {activeTab === 'terminal' && (
+                        <StyledView className="bg-black p-4 rounded-xl border border-slate-800 min-h-[400px]">
+                            <StyledScrollView className="mb-4">
+                                {terminalOutput.map((line, i) => (
+                                    <StyledText key={i} className="text-green-500 font-mono text-xs mb-1">{line}</StyledText>
+                                ))}
+                            </StyledScrollView>
+                            <StyledView className="flex-row items-center border-t border-slate-800 pt-2">
+                                <StyledText className="text-green-500 font-mono mr-2">{'>'}</StyledText>
+                                <StyledTextInput
+                                    value={command}
+                                    onChangeText={setCommand}
+                                    onSubmitEditing={handleSendCommand}
+                                    className="flex-1 text-white font-mono h-10"
+                                    placeholder="Enter command..."
+                                    placeholderTextColor="#475569"
+                                />
+                            </StyledView>
+                        </StyledView>
+                    )}
+
+                    {activeTab === 'files' && (
+                        <StyledView className="bg-slate-900 rounded-xl border border-slate-800 p-4 min-h-[400px]">
+                            <StyledView className="flex-row items-center justify-between mb-4 pb-2 border-b border-gray-800">
+                                <StyledText className="text-gray-400 text-xs font-mono flex-1 mr-2" numberOfLines={1}>{currentPath}</StyledText>
+                                <StyledTouchableOpacity onPress={() => fetchFiles(currentPath)} disabled={isLoadingFiles}>
+                                    <StyledText className="text-blue-400 font-bold text-xs">{isLoadingFiles ? 'Loading...' : 'Refresh'}</StyledText>
                                 </StyledTouchableOpacity>
                             </StyledView>
 
-                            {isDevLogsEnabled ? (
-                                <StyledView className="bg-black p-3 rounded-lg border border-slate-800 h-60">
-                                    <StyledScrollView nestedScrollEnabled={true}>
-                                        {devLogs.length > 0 ? devLogs.map((log, i) => (
-                                            <StyledText key={i} className="text-green-500 font-mono text-[10px] mb-1">
-                                                {log}
-                                            </StyledText>
-                                        )) : (
-                                            <StyledText className="text-gray-600 italic text-[10px]">Waiting for logs...</StyledText>
-                                        )}
+                            {fileContent !== null ? (
+                                <StyledView>
+                                    <StyledView className="flex-row justify-between mb-2">
+                                        <StyledText className="text-white font-bold text-xs">File Content</StyledText>
+                                        <StyledTouchableOpacity onPress={() => setFileContent(null)}>
+                                            <StyledText className="text-blue-400 text-xs">Close</StyledText>
+                                        </StyledTouchableOpacity>
+                                    </StyledView>
+                                    <StyledScrollView className="bg-black p-2 rounded h-80">
+                                        <StyledText className="text-green-400 font-mono text-xs">{fileContent}</StyledText>
                                     </StyledScrollView>
                                 </StyledView>
                             ) : (
-                                <StyledView className="py-4 items-center">
-                                    <StyledText className="text-gray-600 text-xs text-center">Enable Development Logs to see live debug output from the agent.</StyledText>
-                                </StyledView>
-                            )}
-                        </StyledView>
-
-                        <StyledView>
-                            {/* Date Filters */}
-                            <StyledView className="mb-4">
-                                <StyledView className="flex-row bg-slate-800 rounded-lg p-1 mb-2">
-                                    {['24h', '7d', '30d', 'all', 'custom'].map(r => (
+                                <StyledView>
+                                    {currentPath !== '/' && (
                                         <StyledTouchableOpacity
-                                            key={r}
-                                            onPress={() => {
-                                                setTimeRange(r as any);
-                                                if (r === 'custom') setShowCustomDate(true);
-                                                else setShowCustomDate(false);
-                                            }}
-                                            className={`flex-1 py-2 rounded ${timeRange === r ? 'bg-indigo-600' : 'transparent'}`}
+                                            className="p-3 border-b border-gray-800 flex-row items-center"
+                                            onPress={() => fetchFiles(currentPath + '/..')}
                                         >
-                                            <StyledText className={`text-center text-[10px] font-bold uppercase ${timeRange === r ? 'text-white' : 'text-gray-400'}`}>
-                                                {r}
-                                            </StyledText>
+                                            <StyledText className="text-yellow-500 font-bold mr-2">📂</StyledText>
+                                            <StyledText className="text-gray-300">..</StyledText>
+                                        </StyledTouchableOpacity>
+                                    )}
+                                    {files.map((file, i) => (
+                                        <StyledTouchableOpacity
+                                            key={i}
+                                            className="p-3 border-b border-gray-800 flex-row items-center"
+                                            onPress={() => handleFileClick(file)}
+                                        >
+                                            <StyledText className="text-xl mr-3">{file.isDir ? '📂' : '📄'}</StyledText>
+                                            <StyledView className="flex-1">
+                                                <StyledText className={`${file.isDir ? 'text-blue-300 font-bold' : 'text-gray-300'}`}>{file.name}</StyledText>
+                                                {!file.isDir && <StyledText className="text-gray-600 text-[10px]">{file.size} bytes</StyledText>}
+                                            </StyledView>
                                         </StyledTouchableOpacity>
                                     ))}
+                                    {files.length === 0 && !isLoadingFiles && (
+                                        <StyledText className="text-gray-500 text-center py-8">Empty Directory</StyledText>
+                                    )}
                                 </StyledView>
-
-                                {showCustomDate && (
-                                    <StyledView className="flex-row items-center gap-2 bg-slate-800 p-2 rounded-lg border border-slate-700">
-                                        <StyledText className="text-gray-400 text-xs">Date (YYYY-MM-DD):</StyledText>
-                                        <StyledTextInput
-                                            value={customStartDate}
-                                            onChangeText={setCustomStartDate}
-                                            className="flex-1 text-white bg-slate-900 p-2 rounded text-xs font-mono"
-                                            placeholder="2024-01-01"
-                                            placeholderTextColor="#64748b"
-                                        />
-                                        <StyledTouchableOpacity onPress={fetchSecurityEvents} className="bg-indigo-600 p-2 rounded">
-                                            <StyledText className="text-white text-xs font-bold">Go</StyledText>
-                                        </StyledTouchableOpacity>
-                                    </StyledView>
-                                )}
-                            </StyledView>
-
-                            <StyledText className="text-white font-bold mb-4 text-lg">Live Event Log</StyledText>
-                            {logsError ? (
-                                <StyledView className="bg-red-900/20 p-4 rounded-lg border border-red-500/50 mb-4">
-                                    <StyledText className="text-red-400 text-center font-bold">Error Loading Logs</StyledText>
-                                    <StyledText className="text-red-300 text-center text-xs mt-1">{logsError}</StyledText>
-                                    <StyledTouchableOpacity onPress={fetchSecurityEvents} className="mt-2 bg-red-900/50 p-2 rounded self-center">
-                                        <StyledText className="text-white text-xs">Retry</StyledText>
-                                    </StyledTouchableOpacity>
-                                </StyledView>
-                            ) : logs.length > 0 ? logs.map((log, i) => (
-                                <StyledView key={i} className="bg-slate-900 p-3 rounded-lg mb-2 border border-slate-800 border-l-4" style={{ borderLeftColor: (log.type || '').toLowerCase().includes('threat') ? '#ef4444' : '#3b82f6' }}>
-                                    <StyledView className="flex-row justify-between mb-1">
-                                        <StyledText className="text-white font-bold text-xs">{log.type || 'Event'}</StyledText>
-                                        <StyledText className="text-gray-500 text-[10px]">
-                                            {log.timestamp ? new Date(log.timestamp).toLocaleString() : new Date().toLocaleString()}
-                                        </StyledText>
-                                    </StyledView>
-                                    <StyledText className="text-gray-400 text-xs">{log.details}</StyledText>
-                                </StyledView>
-                            )) : (
-                                <StyledText className="text-gray-600 italic text-center py-8">Waiting for events...</StyledText>
                             )}
                         </StyledView>
-                    </>
-                )}
-
-                {activeTab === 'remote' && (
-                    <StyledView className="gap-6">
-                        <StyledView className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
-                            <StyledText className="text-white font-bold text-xl mb-4">Remote Control</StyledText>
-                            <StyledView className="flex-row flex-wrap gap-3">
-                                <StyledTouchableOpacity
-                                    onPress={() => handleRemoteAction('lock')}
-                                    className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
-                                >
-                                    <Lock size={24} color="#ef4444" />
-                                    <StyledText className="text-white font-bold mt-2 text-xs">Lock Input</StyledText>
-                                </StyledTouchableOpacity>
-                                <StyledTouchableOpacity
-                                    onPress={() => handleRemoteAction('block_input', { enabled: false })}
-                                    className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
-                                >
-                                    <Unlock size={24} color="#10b981" />
-                                    <StyledText className="text-white font-bold mt-2 text-xs">Unlock</StyledText>
-                                </StyledTouchableOpacity>
-                            </StyledView>
-
-                            <StyledView className="flex-row gap-3 mt-4">
-                                <StyledTouchableOpacity
-                                    onPress={() => handleRemoteAction('start_recording')}
-                                    className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
-                                >
-                                    <Zap size={24} color="#f59e0b" />
-                                    <StyledText className="text-white font-bold mt-2 text-xs">Rec Session</StyledText>
-                                </StyledTouchableOpacity>
-                                <StyledTouchableOpacity
-                                    onPress={() => {
-                                        if (!socketRef.current) return;
-                                        socketRef.current.emit('TakeScreenshot', { AgentId: agentId });
-                                        Alert.alert("Success", "Screenshot command sent.");
-                                    }}
-                                    className="bg-slate-800 p-4 rounded-xl items-center justify-center flex-1 border border-slate-700"
-                                >
-                                    <ImageIcon size={24} color="#3b82f6" />
-                                    <StyledText className="text-white font-bold mt-2 text-xs">Capture Now</StyledText>
-                                </StyledTouchableOpacity>
-                            </StyledView>
-                            <StyledText className="text-slate-500 text-[10px] mt-6 text-center italic">Advanced keyboard/mouse controls are available in the Web Portal.</StyledText>
-                        </StyledView>
-                    </StyledView>
-                )}
-
-                {activeTab === 'screenshots' && (
-                    <StyledView>
-                        <StyledText className="text-white font-bold text-lg mb-4">Screenshots Gallery</StyledText>
-                        {loading ? (
-                            <StyledText className="text-slate-500 text-center py-20">Loading gallery...</StyledText>
-                        ) : screenshots.length > 0 ? (
-                            <StyledView className="flex-row flex-wrap gap-2">
-                                {screenshots.map((s, i) => (
-                                    <StyledView key={i} className="w-[48%] bg-slate-900 rounded-lg overflow-hidden border border-slate-800">
-                                        <StyledImage
-                                            source={{ uri: `${API_URL}${s.Url}&token=${token}` }}
-                                            className="w-full h-32 bg-black"
-                                            resizeMode="cover"
-                                        />
-                                        <StyledView className="p-2">
-                                            <StyledText className="text-slate-400 text-[9px] font-mono" numberOfLines={1}>{new Date(s.Timestamp).toLocaleString()}</StyledText>
-                                            {s.IsAlert && (
-                                                <StyledView className="mt-1 bg-red-900/30 self-start px-1 rounded border border-red-500/50">
-                                                    <StyledText className="text-red-400 text-[8px] font-bold">ALERT</StyledText>
-                                                </StyledView>
-                                            )}
-                                        </StyledView>
-                                    </StyledView>
-                                ))}
-                            </StyledView>
-                        ) : (
-                            <StyledView className="py-20 items-center justify-center">
-                                <ImageIcon size={48} color="#1e293b" />
-                                <StyledText className="text-slate-600 mt-4 text-center">No screenshots captured yet.</StyledText>
-                            </StyledView>
-                        )}
-                    </StyledView>
-                )}
-
-                {activeTab === 'activity' && (
-                    <StyledView>
-                        <StyledText className="text-white font-bold text-lg mb-4">Activity Timeline</StyledText>
-                        {loading ? (
-                            <StyledText className="text-slate-500 text-center py-20">Loading timeline...</StyledText>
-                        ) : activityLogs.length > 0 ? (
-                            activityLogs.map((log, i) => (
-                                <StyledView key={i} className="bg-slate-900 p-3 rounded-lg mb-2 border border-slate-800 flex-row items-center gap-3">
-                                    <StyledView className="w-1 h-8 rounded-full bg-purple-500" />
-                                    <StyledView className="flex-1">
-                                        <StyledView className="flex-row justify-between mb-1">
-                                            <StyledText className="text-purple-400 font-bold text-xs">{log.ProcessName || log.ActivityType}</StyledText>
-                                            <StyledText className="text-slate-600 text-[9px]">{new Date(log.Timestamp).toLocaleTimeString()}</StyledText>
-                                        </StyledView>
-                                        <StyledText className="text-slate-300 text-xs" numberOfLines={1}>{log.WindowTitle || log.Url || 'System Activity'}</StyledText>
-                                    </StyledView>
-                                </StyledView>
-                            ))
-                        ) : (
-                            <StyledView className="py-20 items-center justify-center">
-                                <Zap size={48} color="#1e293b" />
-                                <StyledText className="text-slate-600 mt-4 text-center">No activity recorded today.</StyledText>
-                            </StyledView>
-                        )}
-                    </StyledView>
-                )}
-
-                {activeTab === 'mail' && (
-                    <StyledView>
-                        <StyledText className="text-white font-bold text-lg mb-4">Email Logs (DLP)</StyledText>
-                        {loading ? (
-                            <StyledText className="text-slate-500 text-center py-20">Monitoring mail traffic...</StyledText>
-                        ) : mailLogs.length > 0 ? (
-                            mailLogs.map((m, i) => (
-                                <StyledView key={i} className="bg-slate-900 p-4 rounded-xl mb-3 border border-slate-800">
-                                    <StyledView className="flex-row justify-between mb-2">
-                                        <StyledText className="text-blue-400 font-bold text-xs" numberOfLines={1}>{m.Subject || '(No Subject)'}</StyledText>
-                                        <StyledView className={`px-2 py-0.5 rounded ${m.RiskLevel === 'High' ? 'bg-red-900/30' : 'bg-green-900/30'}`}>
-                                            <StyledText className={`text-[9px] font-bold ${m.RiskLevel === 'High' ? 'text-red-400' : 'text-green-400'}`}>{m.RiskLevel}</StyledText>
-                                        </StyledView>
-                                    </StyledView>
-                                    <StyledText className="text-slate-400 text-[10px] mb-1">From: {m.Sender}</StyledText>
-                                    <StyledText className="text-slate-400 text-[10px] mb-2">To: {m.Recipient}</StyledText>
-                                    <StyledText className="text-slate-500 text-[9px] italic" numberOfLines={2}>{m.BodyPreview}</StyledText>
-                                </StyledView>
-                            ))
-                        ) : (
-                            <StyledView className="py-20 items-center justify-center">
-                                <Mail size={48} color="#1e293b" />
-                                <StyledText className="text-slate-600 mt-4 text-center">No intercepted mail found.</StyledText>
-                            </StyledView>
-                        )}
-                    </StyledView>
-                )}
-
-                {activeTab === 'specs' && (
-                    <SpecsComponent agent={agent} hostname={hostname} />
-                )}
-
-                {activeTab === 'terminal' && (
-                    <StyledView className="bg-black p-4 rounded-xl border border-slate-800 min-h-[400px]">
-                        <StyledScrollView className="mb-4">
-                            {terminalOutput.map((line, i) => (
-                                <StyledText key={i} className="text-green-500 font-mono text-xs mb-1">{line}</StyledText>
-                            ))}
-                        </StyledScrollView>
-                        <StyledView className="flex-row items-center border-t border-slate-800 pt-2">
-                            <StyledText className="text-green-500 font-mono mr-2">{'>'}</StyledText>
-                            <StyledTextInput
-                                value={command}
-                                onChangeText={setCommand}
-                                onSubmitEditing={handleSendCommand}
-                                className="flex-1 text-white font-mono h-10"
-                                placeholder="Enter command..."
-                                placeholderTextColor="#475569"
-                            />
-                        </StyledView>
-                    </StyledView>
-                )}
-
-                {activeTab === 'files' && (
-                    <StyledView className="bg-slate-900 rounded-xl border border-slate-800 p-4 min-h-[400px]">
-                        <StyledView className="flex-row items-center justify-between mb-4 pb-2 border-b border-gray-800">
-                            <StyledText className="text-gray-400 text-xs font-mono flex-1 mr-2" numberOfLines={1}>{currentPath}</StyledText>
-                            <StyledTouchableOpacity onPress={() => fetchFiles(currentPath)} disabled={isLoadingFiles}>
-                                <StyledText className="text-blue-400 font-bold text-xs">{isLoadingFiles ? 'Loading...' : 'Refresh'}</StyledText>
-                            </StyledTouchableOpacity>
-                        </StyledView>
-
-                        {fileContent !== null ? (
-                            <StyledView>
-                                <StyledView className="flex-row justify-between mb-2">
-                                    <StyledText className="text-white font-bold text-xs">File Content</StyledText>
-                                    <StyledTouchableOpacity onPress={() => setFileContent(null)}>
-                                        <StyledText className="text-blue-400 text-xs">Close</StyledText>
-                                    </StyledTouchableOpacity>
-                                </StyledView>
-                                <StyledScrollView className="bg-black p-2 rounded h-80">
-                                    <StyledText className="text-green-400 font-mono text-xs">{fileContent}</StyledText>
-                                </StyledScrollView>
-                            </StyledView>
-                        ) : (
-                            <StyledView>
-                                {currentPath !== '/' && (
-                                    <StyledTouchableOpacity
-                                        className="p-3 border-b border-gray-800 flex-row items-center"
-                                        onPress={() => fetchFiles(currentPath + '/..')}
-                                    >
-                                        <StyledText className="text-yellow-500 font-bold mr-2">📂</StyledText>
-                                        <StyledText className="text-gray-300">..</StyledText>
-                                    </StyledTouchableOpacity>
-                                )}
-                                {files.map((file, i) => (
-                                    <StyledTouchableOpacity
-                                        key={i}
-                                        className="p-3 border-b border-gray-800 flex-row items-center"
-                                        onPress={() => handleFileClick(file)}
-                                    >
-                                        <StyledText className="text-xl mr-3">{file.isDir ? '📂' : '📄'}</StyledText>
-                                        <StyledView className="flex-1">
-                                            <StyledText className={`${file.isDir ? 'text-blue-300 font-bold' : 'text-gray-300'}`}>{file.name}</StyledText>
-                                            {!file.isDir && <StyledText className="text-gray-600 text-[10px]">{file.size} bytes</StyledText>}
-                                        </StyledView>
-                                    </StyledTouchableOpacity>
-                                ))}
-                                {files.length === 0 && !isLoadingFiles && (
-                                    <StyledText className="text-gray-500 text-center py-8">Empty Directory</StyledText>
-                                )}
-                            </StyledView>
-                        )}
-                    </StyledView>
-                )}
-            </StyledScrollView>
-        </StyledView >
+                    )}
+                </StyledScrollView>
+            )}
+        </StyledView>
     );
 }
