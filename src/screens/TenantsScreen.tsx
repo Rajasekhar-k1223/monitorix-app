@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { styled } from 'nativewind';
 import { useNavigation } from '@react-navigation/native';
 import { Share2, Plus, Key, BarChart, ChevronRight } from 'lucide-react-native';
+import Skeleton from '../components/Skeleton';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -26,8 +27,8 @@ export default function TenantsScreen() {
                 setTenants(res.data);
             }
         } catch (e) {
-            console.error("Failed to fetch tenants", e);
-            Alert.alert("Error", "Could not load tenants.");
+            console.error('Failed to fetch tenants', e);
+            Alert.alert('Error', 'Could not load tenants.');
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -45,7 +46,7 @@ export default function TenantsScreen() {
 
     const handleCreateTenant = async () => {
         if (!newTenantName.trim()) {
-            Alert.alert("Error", "Please enter a tenant name.");
+            Alert.alert('Error', 'Please enter a tenant name.');
             return;
         }
 
@@ -53,16 +54,16 @@ export default function TenantsScreen() {
         try {
             const res = await api.post('/api/tenants', {
                 name: newTenantName,
-                plan: "Starter"
+                plan: 'Starter',
             });
             if (res.status === 200 || res.status === 201) {
                 setNewTenantName('');
-                Alert.alert("Success", "Tenant created successfully.");
+                Alert.alert('Success', 'Tenant created successfully.');
                 fetchTenants();
             }
         } catch (e) {
-            console.error("Failed to create tenant", e);
-            Alert.alert("Error", "Could not create tenant.");
+            console.error('Failed to create tenant', e);
+            Alert.alert('Error', 'Could not create tenant.');
         } finally {
             setIsCreating(false);
         }
@@ -115,18 +116,24 @@ export default function TenantsScreen() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
             >
                 {loading && !refreshing ? (
-                    <StyledView className="mt-20 items-center">
-                        <ActivityIndicator color="#3b82f6" size="large" />
-                        <StyledText className="text-gray-500 mt-4">Loading tenants...</StyledText>
+                    <StyledView>
+                        {[1, 2, 3].map(i => (
+                            <StyledView key={i} className="bg-slate-800 p-4 rounded-xl mb-4 border border-slate-700">
+                                <Skeleton width="50%" height={24} className="mb-2" />
+                                <Skeleton width="30%" height={12} className="mb-4" />
+                                <Skeleton height={50} className="mb-3" />
+                                <Skeleton height={30} width="40%" />
+                            </StyledView>
+                        ))}
                     </StyledView>
                 ) : tenants.length > 0 ? (
                     tenants.map(tenant => (
                         <StyledView key={tenant.id} className="bg-slate-800 p-4 rounded-xl mb-4 border border-slate-700">
                             <StyledView className="flex-row justify-between items-start mb-3">
-                                <View className="flex-1">
+                                <StyledView className="flex-1">
                                     <StyledText className="text-white font-bold text-lg mb-1">{tenant.name}</StyledText>
                                     <StyledText className="text-gray-500 text-xs font-mono uppercase">ID: {tenant.id}</StyledText>
-                                </View>
+                                </StyledView>
                                 <StyledView className={`px-2 py-0.5 rounded border ${getPlanColor(tenant.plan)}`}>
                                     <StyledText className={`text-[10px] font-bold ${getPlanColor(tenant.plan).split(' ')[1]}`}>
                                         {(tenant.plan || 'Starter').toUpperCase()}

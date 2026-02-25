@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setToken(storedToken);
                 setUser(JSON.parse(storedUser));
                 // Set default header for axios
-                api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+                api.defaults.headers.common.Authorization = `Bearer ${storedToken}`;
             }
         } catch (error) {
             console.error('Failed to load auth data', error);
@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const login = async (newToken: string, newUser: User) => {
         setToken(newToken);
         setUser(newUser);
-        api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+        api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
         await EncryptedStorage.setItem('auth_token', newToken);
         await EncryptedStorage.setItem('user_info', JSON.stringify(newUser));
     };
@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const logout = async () => {
         setToken(null);
         setUser(null);
-        delete api.defaults.headers.common['Authorization'];
+        delete api.defaults.headers.common.Authorization;
         await EncryptedStorage.removeItem('auth_token');
         await EncryptedStorage.removeItem('user_info');
     };

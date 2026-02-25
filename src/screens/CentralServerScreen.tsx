@@ -64,7 +64,7 @@ function SettingsTab() {
             setSettings(res.data);
         } catch (e) {
             console.error(e);
-            Alert.alert("Error", "Failed to load system settings.");
+            Alert.alert('Error', 'Failed to load system settings.');
         } finally {
             setLoading(false);
         }
@@ -82,14 +82,14 @@ function SettingsTab() {
                     Key: item.Key,
                     Value: item.Value,
                     Category: category,
-                    Description: item.Description
+                    Description: item.Description,
                 }))
             );
             await api.post('/api/system/settings', payload);
-            Alert.alert("Success", "Settings updated successfully.");
+            Alert.alert('Success', 'Settings updated successfully.');
         } catch (e) {
             console.error(e);
-            Alert.alert("Error", "Failed to save settings.");
+            Alert.alert('Error', 'Failed to save settings.');
         } finally {
             setSaving(false);
         }
@@ -100,11 +100,11 @@ function SettingsTab() {
             ...prev,
             [category]: prev[category].map((item: any) =>
                 item.Key === key ? { ...item, Value: value } : item
-            )
+            ),
         }));
     };
 
-    if (loading) return <StyledView className="flex-1 items-center justify-center"><ActivityIndicator color="#3b82f6" /></StyledView>;
+    if (loading) {return <StyledView className="flex-1 items-center justify-center"><ActivityIndicator color="#3b82f6" /></StyledView>;}
 
     return (
         <StyledScrollView className="flex-1 p-4">
@@ -179,22 +179,22 @@ function ThesaurusTab() {
 
     const handleDelete = async (id: number) => {
         Alert.alert(
-            "Delete Entry",
-            "Are you sure you want to delete this thesaurus entry?",
+            'Delete Entry',
+            'Are you sure you want to delete this thesaurus entry?',
             [
-                { text: "Cancel", style: "cancel" },
+                { text: 'Cancel', style: 'cancel' },
                 {
-                    text: "Delete",
-                    style: "destructive",
+                    text: 'Delete',
+                    style: 'destructive',
                     onPress: async () => {
                         try {
                             await api.delete(`/api/thesaurus/${id}`);
                             setEntries(prev => prev.filter(e => e.id !== id));
                         } catch (e) {
-                            Alert.alert("Error", "Failed to delete entry.");
+                            Alert.alert('Error', 'Failed to delete entry.');
                         }
-                    }
-                }
+                    },
+                },
             ]
         );
     };

@@ -24,7 +24,7 @@ export default function PoliciesScreen() {
             const tenantId = user?.tenantId || 1;
 
             const res = await api.get(`/api/policies?tenantId=${tenantId}`);
-            if (res.data) setPolicies(res.data);
+            if (res.data) {setPolicies(res.data);}
         } catch (e) {
             console.error(e);
         } finally {
@@ -35,12 +35,12 @@ export default function PoliciesScreen() {
 
     const handleDelete = (id: number) => {
         Alert.alert(
-            "Delete Policy",
-            "Are you sure you want to delete this policy?",
+            'Delete Policy',
+            'Are you sure you want to delete this policy?',
             [
-                { text: "Cancel", style: "cancel" },
+                { text: 'Cancel', style: 'cancel' },
                 {
-                    text: "Delete",
+                    text: 'Delete',
                     style: 'destructive',
                     onPress: async () => {
                         try {
@@ -48,14 +48,14 @@ export default function PoliciesScreen() {
                             if (res.status === 200 || res.status === 204) {
                                 fetchPolicies(); // Refresh list
                             } else {
-                                Alert.alert("Error", "Failed to delete policy");
+                                Alert.alert('Error', 'Failed to delete policy');
                             }
                         } catch (e) {
                             console.error(e);
-                            Alert.alert("Error", "Failed to delete policy");
+                            Alert.alert('Error', 'Failed to delete policy');
                         }
-                    }
-                }
+                    },
+                },
             ]
         );
     };

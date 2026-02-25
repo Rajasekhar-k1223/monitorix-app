@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { styled } from 'nativewind';
 import { useNavigation } from '@react-navigation/native';
 import { Users, Search, Shield, User } from 'lucide-react-native';
+import Skeleton from '../components/Skeleton';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -84,7 +85,17 @@ export default function UsersScreen() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
             >
                 {loading && !refreshing ? (
-                    <StyledText className="text-white text-center mt-10">Loading users...</StyledText>
+                    <StyledView>
+                        {[1, 2, 3, 4, 5].map(i => (
+                            <StyledView key={i} className="bg-slate-800 p-4 rounded-xl mb-3 border border-slate-700 flex-row items-center">
+                                <Skeleton width={48} height={48} borderRadius={24} className="mr-4" />
+                                <StyledView className="flex-1">
+                                    <Skeleton width="60%" height={20} className="mb-2" />
+                                    <Skeleton width="30%" height={12} />
+                                </StyledView>
+                            </StyledView>
+                        ))}
+                    </StyledView>
                 ) : filteredUsers.length > 0 ? (
                     filteredUsers.map(user => (
                         <StyledView key={user.id} className="bg-slate-800 p-4 rounded-xl mb-3 border border-slate-700 flex-row items-center">
@@ -96,7 +107,7 @@ export default function UsersScreen() {
                             </StyledView>
 
                             {/* Details */}
-                            <View className="flex-1">
+                            <StyledView className="flex-1">
                                 <StyledText className="text-white font-bold text-base mb-1">{user.username}</StyledText>
                                 <StyledView className="flex-row items-center">
                                     <Shield size={12} color="#64748b" style={{ marginRight: 4 }} />
@@ -106,7 +117,7 @@ export default function UsersScreen() {
                                         </StyledText>
                                     </StyledView>
                                 </StyledView>
-                            </View>
+                            </StyledView>
 
                             {/* Tenant Info */}
                             <StyledView className="items-end">

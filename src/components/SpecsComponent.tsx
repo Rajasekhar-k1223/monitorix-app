@@ -11,11 +11,11 @@ interface SpecsComponentProps {
     hostname: string;
 }
 
-export default function SpecsComponent({ agent, hostname }: SpecsComponentProps) {
+const SpecsComponent: React.FC<SpecsComponentProps> = React.memo(({ agent, hostname }) => {
     let hw: any = null;
     try {
-        if (agent?.HardwareJson) hw = JSON.parse(agent.HardwareJson);
-        else if (agent?.hardwareJson) hw = JSON.parse(agent.hardwareJson);
+        if (agent?.HardwareJson) { hw = JSON.parse(agent.HardwareJson); }
+        else if (agent?.hardwareJson) { hw = JSON.parse(agent.hardwareJson); }
     } catch (e) {
         // failed to parse
     }
@@ -87,4 +87,6 @@ export default function SpecsComponent({ agent, hostname }: SpecsComponentProps)
             </StyledView>
         </StyledView>
     );
-}
+});
+
+export default SpecsComponent;

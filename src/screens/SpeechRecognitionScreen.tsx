@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Alert, ActivityIndicator, Modal } from 'react-native';
 import { api } from '../api/client';
 import { styled } from 'nativewind';
 import { useNavigation } from '@react-navigation/native';
-import { Mic, AlertCircle, Play, Speaker, Clock, ShieldAlert } from 'lucide-react-native';
+import { Mic, AlertCircle, Play, Speaker, Clock, ShieldAlert, ChevronDown, User } from 'lucide-react-native';
+import Skeleton from '../components/Skeleton';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -21,35 +22,70 @@ interface SpeechLog {
     Timestamp: string;
 }
 
+interface Agent {
+    agentId: string;
+    hostname: string;
+}
+
 export default function SpeechRecognitionScreen() {
     const [logs, setLogs] = useState<SpeechLog[]>([]);
+    const [agents, setAgents] = useState<Agent[]>([]);
+    const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadingLogs, setLoadingLogs] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [showAgentPicker, setShowAgentPicker] = useState(false);
     const navigation = useNavigation<any>();
 
-    // Backend list endpoint requires an agent_id. For global view, we might need a workaround or pick a demo one.
-    // Ideally we would have GET /api/speech/all
-    const fetchLogs = async () => {
+    const fetchAgents = async () => {
         try {
-            // Using a demo agent ID for now as per backend API requirement
-            const res = await api.get('/api/speech/list/DESKTOP-DEMO');
+            const res = await api.get('/api/status');
+            if (res.data) {
+                const agentList = res.data.map((a: any) => ({
+                    agentId: a.agentId || a.AgentId,
+                    hostname: a.hostname || a.Hostname || 'Unknown'
+                }));
+                setAgents(agentList);
+                if (agentList.length > 0 && !selectedAgent) {
+                    setSelectedAgent(agentList[0]);
+                }
+            }
+        } catch (e) {
+            console.error('Failed to fetch agents', e);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchLogs = async (agentId: string) => {
+        setLoadingLogs(true);
+        try {
+            const res = await api.get(`/api/speech/list/${agentId}`);
             setLogs(res.data);
         } catch (e) {
             console.error(e);
-            Alert.alert("Error", "Failed to load speech logs.");
+            Alert.alert('Error', 'Failed to load speech logs.');
         } finally {
-            setLoading(false);
+            setLoadingLogs(false);
             setRefreshing(false);
         }
     };
 
     useEffect(() => {
-        fetchLogs();
+        fetchAgents();
     }, []);
 
+    useEffect(() => {
+        if (selectedAgent) {
+            fetchLogs(selectedAgent.agentId);
+        }
+    }, [selectedAgent]);
+
     const onRefresh = () => {
-        setRefreshing(true);
-        fetchLogs();
+        if (selectedAgent) {
+            setRefreshing(true);
+            fetchLogs(selectedAgent.agentId);
+        }
     };
 
     const parseKeywords = (json: string) => {
@@ -60,16 +96,34 @@ export default function SpeechRecognitionScreen() {
         }
     };
 
+    const handleBack = () => navigation.goBack();
+
     return (
         <StyledView className="flex-1 bg-slate-950">
             {/* Header */}
             <StyledView className="p-4 pt-12 border-b border-gray-800 flex-row items-center justify-between bg-slate-900">
-                <StyledTouchableOpacity onPress={() => navigation.goBack()}>
+                <StyledTouchableOpacity onPress={handleBack}>
                     <StyledText className="text-blue-400 font-bold">← Back</StyledText>
                 </StyledTouchableOpacity>
                 <StyledText className="text-xl font-bold text-white">Speech Analysis</StyledText>
                 <StyledTouchableOpacity onPress={onRefresh}>
-                    <Mic size={20} color="#ef4444" />
+                    <Mic size={20} color={selectedAgent ? "#ef4444" : "#475569"} />
+                </StyledTouchableOpacity>
+            </StyledView>
+
+            {/* Agent Selector */}
+            <StyledView className="p-4 bg-slate-900 border-b border-slate-800">
+                <StyledTouchableOpacity
+                    onPress={() => setShowAgentPicker(true)}
+                    className="flex-row items-center justify-between bg-slate-800 p-3 rounded-xl border border-slate-700"
+                >
+                    <StyledView className="flex-row items-center">
+                        <User size={18} color="#94a3b8" style={{ marginRight: 10 }} />
+                        <StyledText className="text-white font-bold">
+                            {selectedAgent ? selectedAgent.hostname : 'Select Agent'}
+                        </StyledText>
+                    </StyledView>
+                    <ChevronDown size={18} color="#94a3b8" />
                 </StyledTouchableOpacity>
             </StyledView>
 
@@ -95,8 +149,19 @@ export default function SpeechRecognitionScreen() {
                     </StyledView>
                 </StyledView>
 
-                {loading && !refreshing ? (
-                    <ActivityIndicator color="#3b82f6" size="large" />
+                {loadingLogs && !refreshing ? (
+                    <StyledView>
+                        {[1, 2, 3].map(i => (
+                            <StyledView key={i} className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-4">
+                                <Skeleton height={12} width="40%" className="mb-2" />
+                                <StyledView className="flex-row items-center mb-3">
+                                    <Skeleton height={40} width={40} borderRadius={20} className="mr-3" />
+                                    <Skeleton height={20} className="flex-1" />
+                                </StyledView>
+                                <Skeleton height={40} className="mb-2" />
+                            </StyledView>
+                        ))}
+                    </StyledView>
                 ) : logs.map((log) => {
                     const keywords = parseKeywords(log.FlaggedKeywordsJson);
                     return (
@@ -153,18 +218,56 @@ export default function SpeechRecognitionScreen() {
                     );
                 })}
 
-                {!loading && logs.length === 0 && (
+                {!loadingLogs && logs.length === 0 && selectedAgent && (
                     <StyledView className="py-20 items-center">
                         <Mic size={48} color="#1e293b" />
                         <StyledText className="text-gray-500 mt-4">No audio logs found.</StyledText>
                         <StyledText className="text-gray-600 text-xs mt-2 text-center px-10">
-                            Automatic recording from agent microphones will appear here after analysis.
+                            Recording for {selectedAgent.hostname} will appear here after analysis.
                         </StyledText>
+                    </StyledView>
+                )}
+
+                {!selectedAgent && !loading && (
+                    <StyledView className="py-20 items-center">
+                        <User size={48} color="#1e293b" />
+                        <StyledText className="text-gray-500 mt-4">No agent selected.</StyledText>
                     </StyledView>
                 )}
 
                 <StyledView className="h-10" />
             </StyledScrollView>
+
+            {/* Agent Picker Modal */}
+            <Modal visible={showAgentPicker} transparent animationType="slide">
+                <StyledView className="flex-1 justify-end bg-black/60">
+                    <StyledView className="bg-slate-900 rounded-t-3xl p-6 border-t border-slate-800">
+                        <StyledView className="flex-row justify-between items-center mb-6">
+                            <StyledText className="text-xl font-bold text-white">Select Agent</StyledText>
+                            <StyledTouchableOpacity onPress={() => setShowAgentPicker(false)}>
+                                <StyledText className="text-blue-400 font-bold">Close</StyledText>
+                            </StyledTouchableOpacity>
+                        </StyledView>
+                        <StyledScrollView className="max-h-96">
+                            {agents.map(a => (
+                                <StyledTouchableOpacity
+                                    key={a.agentId}
+                                    onPress={() => {
+                                        setSelectedAgent(a);
+                                        setShowAgentPicker(false);
+                                    }}
+                                    className={`p-4 rounded-xl mb-2 flex-row items-center border ${selectedAgent?.agentId === a.agentId ? 'bg-blue-900/40 border-blue-500' : 'bg-slate-800 border-slate-700'}`}
+                                >
+                                    <StyledView className={`w-3 h-3 rounded-full mr-3 ${selectedAgent?.agentId === a.agentId ? 'bg-blue-400' : 'bg-slate-600'}`} />
+                                    <StyledText className={`text-base font-bold ${selectedAgent?.agentId === a.agentId ? 'text-white' : 'text-gray-400'}`}>
+                                        {a.hostname}
+                                    </StyledText>
+                                </StyledTouchableOpacity>
+                            ))}
+                        </StyledScrollView>
+                    </StyledView>
+                </StyledView>
+            </Modal>
         </StyledView>
     );
 }

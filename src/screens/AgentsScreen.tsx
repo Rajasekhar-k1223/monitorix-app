@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, RefreshControl } from 'react-
 import { api } from '../api/client';
 import { styled } from 'nativewind';
 import { useNavigation } from '@react-navigation/native';
+import Skeleton from '../components/Skeleton';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -25,7 +26,7 @@ export default function AgentsScreen() {
                     status: a.status || a.Status || 'Unknown',
                     cpuUsage: a.cpuUsage ?? a.CpuUsage ?? 0,
                     agentId: a.agentId || a.AgentId || 'Unknown',
-                    hostname: a.hostname || a.Hostname || 'Unknown'
+                    hostname: a.hostname || a.Hostname || 'Unknown',
                 })).sort((a: any, b: any) => (a.status === 'Online' ? -1 : 1));
                 setAgents(data);
             }
@@ -63,7 +64,18 @@ export default function AgentsScreen() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
             >
                 {loading && !refreshing ? (
-                    <StyledText className="text-white text-center mt-10">Loading...</StyledText>
+                    <StyledView>
+                        {[1, 2, 3, 4].map(i => (
+                            <StyledView key={i} className="bg-slate-800 p-4 rounded-xl mb-4 border border-slate-700">
+                                <Skeleton height={24} width="60%" className="mb-2" />
+                                <Skeleton height={12} width="40%" className="mb-4" />
+                                <StyledView className="flex-row gap-4 mb-3">
+                                    <Skeleton height={40} className="flex-1" />
+                                    <Skeleton height={40} className="flex-1" />
+                                </StyledView>
+                            </StyledView>
+                        ))}
+                    </StyledView>
                 ) : agents.map(agent => (
                     <StyledView key={agent.agentId} className="bg-slate-800 p-4 rounded-xl mb-4 border border-slate-700">
                         <StyledView className="flex-row justify-between items-center mb-2">

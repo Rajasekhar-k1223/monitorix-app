@@ -27,3 +27,21 @@ api.interceptors.request.use(async (config) => {
     }
     return config;
 });
+
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const status = error.response ? error.response.status : null;
+
+        if (status === 401) {
+            // Handle unauthorized (session expired)
+            console.log('Session expired');
+        } else if (status === 403) {
+            console.log('Forbidden access');
+        } else if (status >= 500) {
+            console.log('Server Error');
+        }
+
+        return Promise.reject(error);
+    }
+);

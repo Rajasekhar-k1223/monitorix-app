@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, Users, Shield, Server, Monitor, Mail, Share2,
     Image as ImageIcon, Mic, List, FileText, Brain, ShieldCheck,
-    CreditCard, Settings, LogOut, ChevronRight
+    CreditCard, Settings, LogOut, ChevronRight,
 } from 'lucide-react-native';
 
 const StyledView = styled(View);
@@ -20,12 +20,12 @@ export default function MenuScreen() {
 
     const handleLogout = async () => {
         Alert.alert(
-            "Log Out",
-            "Are you sure you want to log out?",
+            'Log Out',
+            'Are you sure you want to log out?',
             [
-                { text: "Cancel", style: "cancel" },
+                { text: 'Cancel', style: 'cancel' },
                 {
-                    text: "Log Out",
+                    text: 'Log Out',
                     style: 'destructive',
                     onPress: async () => {
                         await logout();
@@ -33,8 +33,8 @@ export default function MenuScreen() {
                             index: 0,
                             routes: [{ name: 'Login' }],
                         });
-                    }
-                }
+                    },
+                },
             ]
         );
     };
@@ -46,30 +46,30 @@ export default function MenuScreen() {
             if (knownRoutes.includes(item.route)) {
                 navigation.navigate(item.route);
             } else {
-                Alert.alert("Available Soon", "This feature is not yet available in the mobile version.");
+                Alert.alert('Available Soon', 'This feature is not yet available in the mobile version.');
             }
         } else {
-            Alert.alert("Coming Soon", "This feature is coming soon.");
+            Alert.alert('Coming Soon', 'This feature is coming soon.');
         }
     };
 
     const allMenuItems = [
         { name: 'App Dashboard', icon: LayoutDashboard, route: 'Home', desc: 'Overview', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
-        { name: 'My Dashboard', icon: LayoutDashboard, route: null, roles: ['Analyst'] },
+        { name: 'My Dashboard', icon: LayoutDashboard, route: 'Home', roles: ['Analyst'] },
         { name: 'Central Server', icon: Server, route: 'CentralServer', roles: ['SuperAdmin'] },
         { name: 'Users & Privileges', icon: Users, route: 'Users', roles: ['SuperAdmin', 'TenantAdmin'] },
         { name: 'Tenants', icon: Share2, route: 'Tenants', roles: ['SuperAdmin'] },
         { name: 'Agents', icon: Monitor, route: 'Agents', desc: 'Manage Endpoints', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
         { name: 'Add Agent', icon: Monitor, route: 'AddAgent', desc: 'Install New Agent', roles: ['SuperAdmin', 'TenantAdmin'] },
-        { name: 'Mail Processing', icon: Mail, route: null, roles: ['SuperAdmin'] },
-        { name: 'ICAP Server', icon: Share2, route: null, roles: ['SuperAdmin'] },
-        { name: 'Image Recognition', icon: ImageIcon, route: null, roles: ['SuperAdmin'] },
-        { name: 'Speech Recognition', icon: Mic, route: null, roles: ['SuperAdmin'] },
+        { name: 'Mail Processing', icon: Mail, route: 'MailProcessing', roles: ['SuperAdmin'] },
+        { name: 'ICAP Server', icon: Share2, route: 'IcapServer', roles: ['SuperAdmin'] },
+        { name: 'Image Recognition', icon: ImageIcon, route: 'ImageRecognition', roles: ['SuperAdmin'] },
+        { name: 'Speech Recognition', icon: Mic, route: 'SpeechRecognition', roles: ['SuperAdmin'] },
         { name: 'Event Log', icon: List, route: 'EventLog', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
         { name: 'System Audit', icon: ShieldCheck, route: 'SystemAudit', desc: 'View Logs', roles: ['SuperAdmin', 'TenantAdmin'] },
         { name: 'Employee Pulse', icon: Brain, route: 'Productivity', desc: 'Productivity Analytics', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
         { name: 'Reports', icon: FileText, route: 'Reports', desc: 'Download Reports', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
-        { name: 'Billing', icon: CreditCard, route: null, roles: ['TenantAdmin'] },
+        { name: 'Billing', icon: CreditCard, route: 'Billing', roles: ['TenantAdmin'] },
         { name: 'DLP Policies', icon: Shield, route: 'Policies', desc: 'Security Rules', roles: ['SuperAdmin', 'TenantAdmin'] },
         { name: 'Settings', icon: Settings, route: 'Settings', desc: 'App Configuration', roles: ['SuperAdmin', 'TenantAdmin', 'Analyst'] },
     ];
@@ -97,10 +97,10 @@ export default function MenuScreen() {
                             {user?.username?.charAt(0).toUpperCase() || 'U'}
                         </StyledText>
                     </StyledView>
-                    <View>
+                    <StyledView>
                         <StyledText className="text-white font-bold">{user?.username || 'User'}</StyledText>
                         <StyledText className="text-green-400 text-xs">{currentRole}</StyledText>
-                    </View>
+                    </StyledView>
                     <StyledView className="flex-1 items-end">
                         <StyledView className="bg-purple-900/50 px-2 py-1 rounded">
                             <StyledText className="text-purple-300 text-[10px] font-bold">
@@ -122,10 +122,10 @@ export default function MenuScreen() {
                         <StyledView className="mr-4 opacity-80">
                             <item.icon size={20} color="#94a3b8" />
                         </StyledView>
-                        <View className="flex-1">
+                        <StyledView className="flex-1">
                             <StyledText className="text-gray-300 font-medium text-base">{item.name}</StyledText>
                             {item.desc && <StyledText className="text-gray-600 text-[10px]">{item.desc}</StyledText>}
-                        </View>
+                        </StyledView>
                         <ChevronRight size={16} color="#475569" />
                     </StyledTouchableOpacity>
                 ))}

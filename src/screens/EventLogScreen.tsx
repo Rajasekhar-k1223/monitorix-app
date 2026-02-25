@@ -23,7 +23,7 @@ export default function EventLogScreen() {
     const fetchEvents = async () => {
         try {
             const res = await api.get('/api/events/dashboard?limit=50');
-            if (res.data) setEvents(res.data);
+            if (res.data) {setEvents(res.data);}
         } catch (e) { console.error(e); }
         finally { setRefreshing(false); }
     };
@@ -32,18 +32,18 @@ export default function EventLogScreen() {
         fetchEvents();
 
         let active = true;
-        if (!token || !user) return;
+        if (!token || !user) {return;}
 
         const socket = io(API_URL, {
             path: '/socket.io',
             transports: ['websocket'],
             auth: { token },
-            query: { token }
+            query: { token },
         });
         bgSocketRef.current = socket;
 
         socket.on('connect', () => {
-            console.log("EventLog Socket Connected");
+            console.log('EventLog Socket Connected');
             setStatus('Live');
             if (user?.tenantId) {
                 socket.emit('join', { room: `tenant_${user.tenantId}` });
@@ -56,7 +56,7 @@ export default function EventLogScreen() {
 
         // Listen for new events
         const handleEvent = (evt: any) => {
-            console.log("New Event Received:", evt);
+            console.log('New Event Received:', evt);
             setEvents(prev => [evt, ...prev].slice(0, 100)); // Keep last 100
         };
 
@@ -77,16 +77,16 @@ export default function EventLogScreen() {
         const t = (type || '').toLowerCase();
         const d = (details || '').toLowerCase();
 
-        if (t.includes('block') || t.includes('threat') || d.includes('kill')) return 'text-red-500';
-        if (t.includes('warning') || d.includes('risk')) return 'text-yellow-500';
-        if (t.includes('web')) return 'text-blue-400';
+        if (t.includes('block') || t.includes('threat') || d.includes('kill')) {return 'text-red-500';}
+        if (t.includes('warning') || d.includes('risk')) {return 'text-yellow-500';}
+        if (t.includes('web')) {return 'text-blue-400';}
         return 'text-green-400';
     };
 
     const getIcon = (type: string) => {
         const t = (type || '').toLowerCase();
-        if (t.includes('process')) return <Activity size={16} color="#9ca3af" />;
-        if (t.includes('web')) return <Monitor size={16} color="#60a5fa" />;
+        if (t.includes('process')) {return <Activity size={16} color="#9ca3af" />;}
+        if (t.includes('web')) {return <Monitor size={16} color="#60a5fa" />;}
         return <ShieldAlert size={16} color={t.includes('block') ? '#ef4444' : '#10b981'} />;
     };
 

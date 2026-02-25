@@ -24,10 +24,10 @@ export default function SettingsScreen() {
         const loadSettings = async () => {
             try {
                 const storedUrl = await EncryptedStorage.getItem('api_url');
-                if (storedUrl) setCurrentApiUrl(storedUrl);
+                if (storedUrl) {setCurrentApiUrl(storedUrl);}
 
                 const user = await EncryptedStorage.getItem('user_info');
-                if (user) setUserInfo(JSON.parse(user));
+                if (user) {setUserInfo(JSON.parse(user));}
             } catch (e) { console.error(e); }
         };
         loadSettings();
@@ -37,39 +37,39 @@ export default function SettingsScreen() {
         try {
             await EncryptedStorage.setItem('api_url', currentApiUrl);
             setApiUrl(currentApiUrl); // Update runtime client
-            Alert.alert("Success", "API URL updated successfully. Please restart the app for best results.");
+            Alert.alert('Success', 'API URL updated successfully. Please restart the app for best results.');
         } catch (e) {
-            Alert.alert("Error", "Failed to save API URL");
+            Alert.alert('Error', 'Failed to save API URL');
         }
     };
 
     const handleChangePassword = async () => {
         if (newPassword !== confirmPassword) {
-            Alert.alert("Error", "New passwords do not match");
+            Alert.alert('Error', 'New passwords do not match');
             return;
         }
         if (newPassword.length < 6) {
-            Alert.alert("Error", "Password must be at least 6 characters");
+            Alert.alert('Error', 'Password must be at least 6 characters');
             return;
         }
 
         try {
             const res = await api.post('/api/users/change-password', {
                 oldPassword,
-                newPassword
+                newPassword,
             });
 
             if (res.status === 200) {
-                Alert.alert("Success", "Password changed successfully");
+                Alert.alert('Success', 'Password changed successfully');
                 setOldPassword('');
                 setNewPassword('');
                 setConfirmPassword('');
             } else {
-                Alert.alert("Error", "Failed to change password");
+                Alert.alert('Error', 'Failed to change password');
             }
         } catch (e) {
             console.error(e);
-            Alert.alert("Error", "Failed to change password. check your current password.");
+            Alert.alert('Error', 'Failed to change password. check your current password.');
         }
     };
 
